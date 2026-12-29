@@ -78,6 +78,41 @@ const GALLERY = [
       await calm(page)
     }],
   ]],
+  ['Match and check', 'What a posting names beside what the resume shows; and what somebody who reads many resumes would notice.', [
+    ['match', 'Skills that the posting names: on the resume, not on it, and not written down', { ...WIDE, height: 760 }, async (page) => {
+      await page.evaluate(() => window.planfile.store.tx('Posting', (t) => t.update('a_blue', { posting: 'Go, PostgreSQL, Kafka, TypeScript, Kubernetes, gRPC and Grafana.' })))
+      await go('application/a_blue/match')(page)
+    }],
+    ['check', 'What the check found: what is clear can be corrected at once', WIDE, async (page) => {
+      await page.evaluate(() => window.planfile.store.tx('Slips', (t) => {
+        t.update('p_mill1', { text: 'Making the search four times faster' })
+        t.update('p_mill2', { text: 'Using Python, Django, Elasticsearch and Redis' })
+        t.update('p_tide1', { text: 'Ported the booking calendar of 200 small hotels from Coldfusion' })
+      }))
+      await go('resume/r_back/check')(page)
+    }],
+  ]],
+  ['Help of an AI model', 'With a key of your own, or a model on your own computer. It says what goes out, marks what it made up, and changes nothing until you take it.', [
+    ['ai', 'A better wording for a bullet point, with a mark at a number that nobody gave', WIDE, async (page) => {
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' }
+      await page.route('http://localhost:4999/**', (route) => route.fulfill({ status: 200, headers, body: JSON.stringify(route.request().url().endsWith('/models') ? { data: [{ id: 'a-model-of-yours' }] } : { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ wordings: ['Made the search four times faster by giving it an index of its own.', 'Cut the time of a search to a quarter, for 50,000 customers a day.'], asks: ['How many people searched each day?', 'What did a search take before and after?'] }) } }] }) }))
+      await go('entry/e_mill')(page)
+      await page.locator(q('point') + '[data-id="p_mill1"] ' + q('point-menu')).click()
+      await page.click(q('point-better'))
+      await page.click(q('ai-point-connect'))
+      await page.locator(q('fm-step') + ' li[data-id="ownai"] ' + q('set-connect')).click()
+      await page.fill(q('fm-service-address'), 'http://localhost:4999')
+      await page.click(q('fm-service-go'))
+      await page.waitForSelector(q('fm-step') + ' ' + q('fm-service-go'), { state: 'detached' })
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+      await page.locator(q('point') + '[data-id="p_mill1"] ' + q('point-menu')).click()
+      await page.click(q('point-better'))
+      await page.click(q('ai-point-go'))
+      await page.waitForSelector(q('ai-wording'))
+      await calm(page)
+    }],
+  ]],
   ['The cover letter', 'It belongs to its application and looks like the resume that goes with it. Both can go into one PDF, and what you sent is kept as it was.', [
     ['letter', 'An application with its cover letter, and the page of it at the right', WIDE, go('application/a_blue/letter')],
   ]],

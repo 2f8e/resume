@@ -5,7 +5,7 @@ import { emptyData } from '../../../src/core/format.js'
 import { createStore } from '../../../src/core/store.js'
 import { SCHEMA } from '../../../src/core/version.js'
 import { readFileSync } from 'node:fs'
-import { add, addPoints, addResume, addSkills, moveSection, show, showAll } from '../../../src/parts/resume-actions.js'
+import { add, addPoints, addResume, addSkills, moveSection, pin, show, showAll } from '../../../src/parts/resume-actions.js'
 import { isBackwards, newestFirst, readWhen, showWhen, stretchWords } from '../../../src/parts/resume-dates.js'
 import { COLOURS, layOut, LOOKS } from '../../../src/parts/resume-layout.js'
 import { contentOf, entriesOf, fileName, groupsOf, orderOf, reachOf, textOf, webOf } from '../../../src/parts/resume-read.js'
@@ -138,7 +138,7 @@ t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, rea
     return mentionedAt(own, own.get(id)).map((one) => own.value(one, 'name'))
   }
   t.eq(finds('Using PHP, **MySQL** and REST API; ported to c++. We go far, with less rust.', 'LESS', 'Rust', 'php', 'MySQL', 'REST API', 'SQL', 'C++', 'C', 'Go', 'R', 'API', 'Cobol'), ['php', 'MySQL', 'REST API', 'C++', 'API'], 'names are words of their own, short ones as they are written, and nothing private is read')
-  t.eq([finds('Node.js and Go.', 'Node', 'Node.js', 'Go'), finds('SQL', 'SQL'), finds('PHP5.6 and PHP8', 'PHP')], [['Node.js', 'Go'], ['SQL'], []], 'also at the end of a sentence')
+  t.eq([finds('Node.js and Go.', 'Node', 'Node.js', 'Go'), finds('SQL', 'SQL'), finds('PHP5.6 and PHP8', 'PHP')], [['Node', 'Node.js', 'Go'], ['SQL'], []], 'also at the end of a sentence')
   t.eq(linkMentioned(store), 1, 'all of it is linked at once')
   t.eq([skillsAt(store, at('e_tern')).length, linkMentioned(store)], [1, 0], 'and only once')
   store.undo()
@@ -162,6 +162,21 @@ t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, rea
   linkSkill(store, 'e_harbor', 'b_docker', true)
   linkSkill(store, 'e_harbor', 'b_pg', false)
   t.eq([namesOf(store, skillsAt(store, at('e_harbor'))), harbor()[1].value], [['Kafka', 'Terraform', 'Docker'], 'Kafka, Terraform'], 'a skill that was deleted is in nobody\u2019s way')
+}
+
+// ---- what stands on top, and a company with several roles ----
+{
+  const store = sample()
+  const jobs = () => contentOf(store, store.get('r_back')).sections.find((one) => one.id === 'job').entries
+  t.eq(jobs().map((one) => one.title), ['Senior software engineer', 'Software engineer', 'Junior developer'], 'by date')
+  pin(store, 'r_back', 'e_tide', true)
+  t.eq([jobs()[0].title, contentOf(store, store.get('r_lead')).sections.find((one) => one.id === 'job').entries[0].title], ['Junior developer', 'Senior software engineer'], 'what is put on top stands there, on this resume')
+  pin(store, 'r_back', 'e_tide', false)
+  set(store, 'e_mill', { org: 'quayside tracking ', place: 'Remote', link: 'https://quayside.example.com' })
+  t.eq(jobs()[1].org, 'quayside tracking', 'a company is named at each of its roles')
+  set(store, 'r_back', { oneOrg: true })
+  t.eq(jobs().map((one) => [one.org, one.place, !!one.web]), [['Quayside Tracking', 'Remote', true], ['', '', false], ['Puddle & Pine Software', 'Astoria, Oregon', false]], 'or once, when they follow each other')
+  for (const template of TEMPLATES) t.ok(words(layOut({ ...contentOf(store, store.get('r_back')), template })).includes('Software engineer'), template + ': and that is drawn')
 }
 
 // ---- the order of the sections ----

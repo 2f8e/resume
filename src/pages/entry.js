@@ -11,6 +11,7 @@ import { emptyBox, initials, recordCheck, recordField } from '../shell/pieces.js
 import { recordPage } from '../shell/recordpage.js'
 import { createRows, keepPlace } from '../shell/rows.js'
 import { count, datesOf, rowMenu, tick, whenField } from './common.js'
+import { helpPoint } from './ai-help.js'
 import { KIND_OPTIONS, newResume } from './make.js'
 import { copyEntry, homeOf, placeOf, removeEntry, resumesWith } from './work.js'
 
@@ -79,7 +80,7 @@ export function mountEntry(ctx, at) {
     const list = h('ul', { class: 'rs-lines', test: 'points' })
     const pointRow = (rec) => {
       const text = recordField(ctx, { id: () => rec.id, field: 'text', label: 'Bullet point', quiet: true, long: true, oneLine: true, keep: true, test: 'point-text' })
-      const menu = rowMenu(ctx, { test: 'point-menu', label: 'More about this bullet point', rec: () => rec, siblings: () => pointsOf(store, at.id), remove: () => ctx.act('Delete bullet point', () => {
+      const menu = rowMenu(ctx, { test: 'point-menu', label: 'More about this bullet point', rec: () => rec, siblings: () => pointsOf(store, at.id), more: () => [{ label: 'Better wording\u2026', icon: 'bolt', test: 'point-better', run: () => helpPoint(ctx, rec.id) }], remove: () => ctx.act('Delete bullet point', () => {
         store.tx('Delete bullet point', (t) => t.remove(rec.id))
         ctx.sayUndo('Bullet point deleted', 'point')
       }) })

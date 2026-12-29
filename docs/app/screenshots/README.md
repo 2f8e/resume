@@ -34,6 +34,20 @@ Whom you wrote to, how each stands, and which ones need you today.
 
 <img src="new-application.webp" width="860" alt="A new application: the page of the job that was saved fills in the company, the role and the address">
 
+## Match and check
+
+What a posting names beside what the resume shows; and what somebody who reads many resumes would notice.
+
+<img src="match.webp" width="860" alt="Skills that the posting names: on the resume, not on it, and not written down">
+
+<img src="check.webp" width="860" alt="What the check found: what is clear can be corrected at once">
+
+## Help of an AI model
+
+With a key of your own, or a model on your own computer. It says what goes out, marks what it made up, and changes nothing until you take it.
+
+<img src="ai.webp" width="860" alt="A better wording for a bullet point, with a mark at a number that nobody gave">
+
 ## The cover letter
 
 It belongs to its application and looks like the resume that goes with it. Both can go into one PDF, and what you sent is kept as it was.

@@ -65,18 +65,18 @@ export function newResume(ctx, { like, application } = {}) {
   })
 }
 
-export function newSkill(ctx, group = '') {
+export function newSkill(ctx, group = '', name = null) {
   const { store } = ctx
   const groups = () => Array.from(new Set(store.list('skill').map((rec) => store.value(rec, 'group')).filter(Boolean)))
   openForm(ctx, {
     test: 'add-skill', title: 'New skills', submit: 'Add',
     fields: [
-      { id: 'name', label: 'Skills', kind: 'long', required: 'Write at least one.', placeholder: 'Several at once: Go, Rust, SQL' },
+      { id: 'name', label: 'Skills', kind: 'long', value: name, required: 'Write at least one.', placeholder: 'Several at once: Go, Rust, SQL' },
       { id: 'group', label: 'Group', kind: 'pick', value: group ? { id: group, label: group } : null, options: () => groups().map((name) => ({ id: name, label: name })), create: (text) => 'New group \u201c' + text + '\u201d', placeholder: 'Languages, Tools, \u2026' },
       { id: 'level', label: 'Level', more: true, placeholder: 'Fluent, 5 years, \u2026' },
     ],
-    run({ name, group: into, level }) {
-      const made = addSkills(store, name, into ? into.create || into.id : null, level || null)
+    run({ name: names, group: into, level }) {
+      const made = addSkills(store, names, into ? into.create || into.id : null, level || null)
       ctx.layers.toast(made.length ? (made.length === 1 ? 'Added' : made.length + ' skills added') : 'You have these already', { key: 'skills' })
     },
   })

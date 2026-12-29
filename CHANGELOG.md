@@ -7,6 +7,10 @@
 - **The job posting is kept,** because it is taken down when the job is given away. Paste it, or choose the page you saved with Ctrl+S; many pages then fill in the company, the role, the place and the pay.
 - **Cover letters** take the look of their resume. Begin one like another one, and the company and the role in it are changed. Save it alone, or together with the resume in one PDF.
 - **Skills are linked to the jobs you used them at.** "Link to your jobs" finds them in what you wrote. A skill then says at how many jobs you used it and for how many years, and a resume can show below each job the skills you used there, or take only the skills of the jobs that are on it.
+- **Match:** beside a posting stand the skills of yours that it names, shown on the resume or not, and tools you have not written down. One press puts one on.
+- **Check:** each resume says what could be better: a job that is over told in the present, lists of tools, gaps, names written wrong, and more. What is clear is corrected in one press, and what is fine is put aside.
+- **AI, if you want it:** connect Claude, OpenAI, Gemini, another service, or a model on your own computer, under Settings, Connections. It words a bullet point better, drafts a cover letter, and compares what a posting asks for with your history. It says what goes out before it goes. Your name, your contacts, notes and "only for me" details never do, and nothing is changed until you take it.
+- **A job can stay on top** although another one goes on longer, and a company where you had several roles can be named once.
 - What a resume said about its company is still there, and one press makes an application of it.
 - Dates can be chosen on a calendar: one press for a month, one more for only the year or for a day as well. They can still be typed. A resume shows the day only when you tick that under "Look".
 - "I still work here" is a tick below the end of a job, with words of its own for education, projects and volunteering.

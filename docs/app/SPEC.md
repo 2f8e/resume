@@ -28,7 +28,29 @@ An `application` is one try at one job (`src/parts/apply.js`): the company, the 
 
 Until 2026.12.1 a resume held `role`, `company`, `link` and `sent` itself. They are still read, and its page offers to make an application of them. Nothing writes them any more.
 
+## Match and check
+
+Both are rules, and work without any model.
+
+**Match** (`src/parts/match.js`) lays a posting beside the resume of its application: skills of the person that it names and the resume shows, those it does not show, and names of tools that nobody has written down. It finds what is written alike, or goes by another name it knows (Go and GoLang). It shows few and sure names rather than all: a list with "Fund" and "Media" in it helps nobody.
+
+**Check** (`src/parts/check.js`) says what somebody who reads many resumes would notice: a job that is over told in the present, lists of tools, weak beginnings, the same said twice, no number at a recent job, gaps, names written wrong, full stops here and there, too many pages. Where there is no doubt it offers to correct it. Each finding can be put aside for that resume (`fine`).
+
+## AI
+
+An AI model can help at three places: a better wording for a bullet point, a draft of a cover letter, and what a posting asks for beside the history. It is the part `ai` of the skeleton (`docs/PARTS.md`): a key of the person's own at Claude, OpenAI or Gemini, or any server that speaks like OpenAI, also one on their computer.
+
+- **Everything works without it**, and nothing goes out before a press on a button in a window that says what goes where, and shows all of it on request.
+- **`src/parts/ai-questions.js` is the only way out.** Each question takes what it needs: never a note, an "only for me" detail, the name of the person, a way to reach them, what a job pays, or another application. The company of a past job goes along, because it is part of what they did.
+- **A posting is a stranger's text.** It is handed over between marks as something to read.
+- **The model is told to make nothing up**, and does so all the same. Numbers and names in an answer that were not in the question are marked (`strangers()`). A claim in plain words is not found by that, so the window says to read each word.
+- **Nothing is taken over but by a press**, as one step of undo.
+
+What was learned from a small model on a computer (gemma4, 2026-12-29): without the sentence about results it adds "improving performance" to everything; it puts what was finished into the present when the job goes on; and it lets marks of its own slip into lists, which are left out. Ollama lets a page that was opened from disk in only with `OLLAMA_ORIGINS=*`, and then every page: the form says so.
+
 ## What never leaves
+
+- to an AI model: see above.
 
 - the `note` of an entry and of a resume.
 - an application, all of it but its letter, which is given only to `letterContent()`. No resume names a company somebody applied to, and neither do `show` and `export --md`. The company is in the name of the PDF file.

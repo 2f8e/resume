@@ -34,7 +34,15 @@ export function monthsAt(store, entries, today) {
 
 // Names that are words of the language as well: "we go far" is no Go, and "less" no LESS. These have to be written alike
 const WORDS = new Set('access apex assembly backbone basic chef consul crystal dart elm ember excel express flask go helm illustrator julia less next nomad notion outlook packer puppet react ruby rust salt scheme scratch sketch slack spring swift teams unity vault word'.split(' '))
-/** Whether a text names a skill, as a word of its own. */
+// one thing under several names
+const ALIKE = [['go', 'golang'], ['javascript', 'js'], ['typescript', 'ts'], ['kubernetes', 'k8s'], ['postgresql', 'postgres'], ['node.js', 'node', 'nodejs'], ['react', 'react.js', 'reactjs'], ['vue', 'vue.js', 'vuejs'], ['next.js', 'nextjs'], ['aws', 'amazon web services'], ['gcp', 'google cloud', 'google cloud platform'], ['azure', 'microsoft azure'], ['html', 'html5'], ['css', 'css3'], ['c#', 'csharp'], ['rails', 'ruby on rails'], ['excel', 'microsoft excel'], ['ci/cd', 'cicd'], ['rest api', 'rest apis', 'restful api', 'restful apis']]
+const familyOf = (name) => ALIKE.find((all) => all.includes(lower(name))) || [lower(name)]
+export const sameSkill = (a, b) => familyOf(a).includes(lower(b))
+
+/** Whether a text names a skill, as a word of its own, by this name or another one it goes by. */
+export function namesSkill(text, name) {
+  return names(text, name) || familyOf(name).some((other) => other !== lower(name) && names(text, WORDS.has(other) ? other.charAt(0).toUpperCase() + other.slice(1) : other))
+}
 function names(text, name) {
   const alike = name.length < 3 || WORDS.has(lower(name))
   const [here, what] = alike ? [text, name] : [lower(text), lower(name)]
@@ -49,7 +57,7 @@ function names(text, name) {
 export function mentionedAt(store, entry) {
   const mine = store.value(entry, 'skills') || []
   const text = [store.value(entry, 'title'), store.value(entry, 'about'), ...pointsOf(store, entry.id).map((one) => store.value(one, 'text')), ...detailsOf(store, entry.id).map((one) => store.value(one, 'value'))].filter(Boolean).join('\n').replace(/\*\*|__/g, '')
-  return store.list('skill').filter((rec) => !mine.includes(rec.id) && names(text, store.value(rec, 'name')))
+  return store.list('skill').filter((rec) => !mine.includes(rec.id) && namesSkill(text, store.value(rec, 'name')))
 }
 /** All of that, everywhere: [{ entry, skills }] */
 export const mentioned = (store) => entriesOf(store).map((entry) => ({ entry, skills: mentionedAt(store, entry) })).filter((one) => one.skills.length > 0)

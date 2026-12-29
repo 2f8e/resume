@@ -72,6 +72,13 @@ export function orderOf(store, resume) {
   return known.length ? [...known, ...SECTIONS.filter((id) => !known.includes(id))] : [...SECTIONS]
 }
 
+/** The entries of a kind in the order they have on a resume: what somebody put on top, then by date. */
+export function inOrder(store, resume, kind) {
+  const top = store.value(resume, 'first') || []
+  const all = entriesOf(store, kind)
+  return [...all.filter((rec) => top.includes(rec.id)), ...all.filter((rec) => !top.includes(rec.id))]
+}
+
 const SETS = Object.freeze({ contact: 'contacts', entry: 'entries', point: 'points', detail: 'details', skill: 'skills' })
 /** The field of a resume that says whether a record of this type stands on it. */
 export const setFor = (type) => SETS[type]
@@ -92,17 +99,23 @@ export function contentOf(store, resume) {
     const names = mine.length ? store.list('skill').filter((one) => mine.includes(one.id) && on(one)).map((one) => value(one, 'name')) : []
     return names.length ? [{ label: 'Skills', value: Array.from(new Set(names)).join(', ') }] : []
   }
+  // several roles at one company, one after the other: it is named at the first of them
+  const once = (all) => (store.value(resume, 'oneOrg') !== true ? all : all.map((one, i) => {
+    const above = all[i - 1]
+    if (!above || !one.org || above.org.trim().toLowerCase() !== one.org.trim().toLowerCase()) return one
+    return { ...one, org: '', web: one.web && above.web && one.web.link === above.web.link ? null : one.web, place: one.place === above.place ? '' : one.place }
+  }))
   const person = personOf(store)
   const summary = store.get(store.value(resume, 'summary') || '-')
   const section = {
     summary: () => ({ kind: 'text', text: summary ? value(summary, 'text') : '' }),
     skills: () => ({ kind: 'skills', groups: groupsOf(store, store.list('skill').filter(on)).map((group) => ({ name: group.name, items: group.skills.map((rec) => ({ name: value(rec, 'name'), level: value(rec, 'level') })) })) }),
   }
-  const entries = (kind) => ({ kind: 'entries', entries: entriesOf(store, kind).filter(on).map((rec) => ({
+  const entries = (kind) => ({ kind: 'entries', entries: once(inOrder(store, resume, kind).filter(on).map((rec) => ({
     title: value(rec, 'title'), org: value(rec, 'org'), place: store.value(resume, 'noPlaces') ? '' : value(rec, 'place'), when: whenOf(store, rec, by), web: webOf(value(rec, 'link')), about: value(rec, 'about'),
     points: pointsOf(store, rec.id).filter(on).map((one) => value(one, 'text')),
     details: [...detailsOf(store, rec.id).filter(on).map((one) => ({ label: value(one, 'label'), value: value(one, 'value') })), ...used(rec)],
-  })) })
+  }))) })
   const full = (one) => (one.kind === 'text' ? one.text.trim() !== '' : (one.entries || one.groups).length > 0)
   return {
     name: person.name, headline: value(resume, 'headline') || person.headline,

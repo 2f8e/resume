@@ -35,6 +35,9 @@ export const RESUME = Object.freeze({
         // It is a field of its own because an older app would refuse a new word in `dates`
         template: oneOf(TEMPLATES, 'classic'), accent: oneOf(ACCENTS, 'ink'), paper: oneOf(['letter', 'a4'], 'letter'), size: oneOf(['small', 'normal', 'large'], 'normal'), fit: oneOf(['any', 'one', 'two'], 'any'),
         dates: oneOf(['month', 'year'], 'month'), days: bool, noPlaces: bool, order: json,
+        // `first`: entries that stand above the others of their kind. `oneOrg`: a company with several roles in a row is named once.
+        // `fine`: what the check found and the person put aside (check.js)
+        first: set('entry'), oneOrg: bool, fine: json,
       },
     },
   },
@@ -53,6 +56,6 @@ export const RESUME = Object.freeze({
     fullName: 'your name', headline: 'headline', kind: 'kind', value: 'text', text: 'text', title: 'title', org: 'company or school', place: 'place', start: 'start', end: 'end', link: 'link', about: 'description', note: 'note',
     entry: 'entry it belongs to', label: 'label', own: '\u201conly for me\u201d mark', group: 'group', level: 'level', role: 'role', company: 'company', sent: 'day it was sent', archived: 'archive mark',
     summary: 'summary', contacts: 'ways to reach you', entries: 'entries', points: 'bullet points', details: 'details', skills: 'skills', grows: '\u201cadd what is new\u201d setting', jobSkills: '\u201cskills below each job\u201d setting',
-    template: 'template', accent: 'colour', paper: 'paper size', size: 'text size', fit: 'number of pages', dates: 'dates', days: '\u201cshow the day\u201d setting', noPlaces: 'places', order: 'order of the sections',
+    template: 'template', accent: 'colour', paper: 'paper size', size: 'text size', fit: 'number of pages', dates: 'dates', days: '\u201cshow the day\u201d setting', noPlaces: 'places', order: 'order of the sections', first: 'what stands on top', oneOrg: '\u201cname a company once\u201d setting', fine: 'what was put aside',
   },
 })

@@ -1,5 +1,13 @@
 {
  "takes": {
+  "ai": {
+   "from": "skeleton",
+   "version": "2026.12.45",
+   "files": {
+    "src/pages/ai-ask.js": "3515a7e2dc0173b0ceefccd20e95052a8a9b0e078cafab40b13e870810761b2e",
+    "src/parts/ai.js": "c3597183f30b5dba0ec2c5ac05a0012dd7c17ac5c14f31349aeb80ac26469f6e"
+   }
+  },
   "pdf": {
    "from": "skeleton",
    "version": "2026.12.43",

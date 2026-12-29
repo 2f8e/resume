@@ -2,17 +2,24 @@
 import { beginLetter, finishStep, markApplied, setState } from '../parts/apply-actions.js'
 import { dayApplied, hasLetter, letterText, needOf, papersNow, resumeFor, sentOf, stateOf, STATES, stepsOf, stepWord } from '../parts/apply-read.js'
 import { fileName, personOf, textOf, webOf } from '../parts/resume-read.js'
-import { button, fill, h } from '../shell/dom.js'
+import { matchOf } from '../parts/match.js'
+import { show } from '../parts/resume-actions.js'
+import { button, fill, h, icon } from '../shell/dom.js'
 import { createList } from '../shell/listpage.js'
 import { renderMarkdown } from '../shell/markdown.js'
 import { pickButton } from '../shell/picker.js'
 import { emptyBox, initials, recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
+import { askButton } from './ai-ask.js'
+import { helpLetter, helpMatch } from './ai-help.js'
 import { applicationMenu } from './applications.js'
 import { chooseLetter, keepPosting, lettersBeside, newStep, openApplied, openStep } from './apply-make.js'
 import { count, dayWords, todayOf } from './common.js'
-import { newResume } from './make.js'
+import { newResume, newSkill } from './make.js'
 import { pagesOf, printer, savePages, sheetView, textButton } from './resume-out.js'
+
+// where an application has no resume: one with nothing on it
+const NOBODY = Object.freeze({ id: '-', type: 'resume' })
 
 export function mountApplication(ctx, at) {
   const { store } = ctx
@@ -91,10 +98,53 @@ export function mountApplication(ctx, at) {
     } }
   }
 
+  // ---- the posting beside the resume ----
+
+  function mountMatch() {
+    const now = () => matchOf(store, resumeFor(store, rec()) || NOBODY, said('posting'), [said('company'), said('role'), said('place')].filter(Boolean))
+    const chips = (test, build) => {
+      const box = h('ul', { class: 'rs-chips', test })
+      let drawn = ''
+      return { box, paint(items, key) {
+        if (key === drawn) return
+        drawn = key
+        fill(box, items.map(build))
+      } }
+    }
+    const name = (skill) => store.value(skill, 'name')
+    const shown = chips('match-shown', (skill) => h('li', { class: 'rs-chip rs-chip-good' }, icon('check'), name(skill)))
+    const off = chips('match-off', ({ skill, at: places }) => h('li', { class: 'rs-chip' }, h('button', { type: 'button', class: 'rs-chip-btn', test: 'match-put', id: skill.id, title: places.length ? 'Used at ' + places.map((one) => store.value(one, 'org') || store.value(one, 'title')).slice(0, 3).join(', ') : '', onclick: () => ctx.act('Show skill', () => {
+      show(store, said('resume'), store.get(skill.id), true)
+      ctx.sayUndo(name(skill) + ' is on the resume', 'skill')
+    }) }, h('span', null, name(skill)), icon('plus'))))
+    const other = chips('match-other', (word) => h('li', { class: 'rs-chip' }, h('button', { type: 'button', class: 'rs-chip-btn', test: 'match-have', onclick: () => newSkill(ctx, '', word) }, h('span', null, word), icon('plus'))))
+    const part = (title, text, list) => h('section', { class: 'pf-stack rs-match-part' }, h('div', null, h('h2', null, title), h('p', { class: 'rs-dim' }, text)), list)
+    const parts = [part('On your resume', 'Skills of yours that they name, and that this resume shows.', shown.box), part('Yours, but not on this resume', 'They name these, and you have them. Press one to put it on.', off.box), part('They name these as well', 'You have not written them down. Press one if you know it. Leave out what you could not talk about.', other.box)]
+    const nothing = h('p', { class: 'rs-dim', test: 'match-nothing' }, 'The posting names no tool or skill that this can recognise. Many ask for experience and duties: a model can compare those.')
+    const without = h('p', { class: 'rs-dim' }, 'There is no resume with this application yet, so everything counts as not shown.')
+    const card = h('div', { class: 'pf-card pf-stack' }, without, parts, nothing, h('div', null, askButton('Compare what they ask for\u2026', 'match-ai', () => helpMatch(ctx, at.id))))
+    const none = emptyBox({ title: 'Keep the posting first', text: 'Then you see which of your skills they name, which of those are on your resume, and what is missing.', actions: [{ label: 'Paste it, or read a saved page', icon: 'plus', test: 'match-posting', run: () => keepPosting(ctx, at.id) }] })
+    return { el: h('div', null, card, none), paint() {
+      card.hidden = !said('posting')
+      none.hidden = !card.hidden
+      if (card.hidden) return
+      const found = now()
+      shown.paint(found.shown, found.shown.map(name).join('|'))
+      off.paint(found.off, found.off.map((one) => one.skill.id + one.at.length).join('|') + !!resumeFor(store, rec()))
+      other.paint(found.other, found.other.join('|'))
+      parts.forEach((el, i) => (el.hidden = [found.shown, found.off, found.other][i].length === 0))
+      nothing.hidden = found.shown.length + found.off.length + found.other.length > 0
+      without.hidden = !!resumeFor(store, rec())
+      for (const one of off.box.querySelectorAll('button')) one.disabled = ctx.frozen() || !resumeFor(store, rec())
+      for (const one of other.box.querySelectorAll('button')) one.disabled = ctx.frozen()
+    } }
+  }
+
   // ---- the letter ----
 
   function mountLetter() {
     const like = button('Begin like another letter\u2026', { class: 'pf-btn', test: 'letter-other', icon: 'copy', onclick: () => chooseLetter(ctx, at.id) })
+    const draft = askButton('Draft it with AI\u2026', 'letter-ai', () => helpLetter(ctx, at.id))
     const none = emptyBox({ title: 'No cover letter yet', text: 'It takes the look of the resume that goes with it. Three or four short paragraphs are enough: why them, what you have done that they need, and what comes next.', actions: [{ label: 'Write one', icon: 'pen', test: 'letter-first', run: () => ctx.act('Begin letter', () => {
       beginLetter(store, at.id)
       text.paint()
@@ -107,10 +157,11 @@ export function mountApplication(ctx, at) {
     const close = recordField(ctx, { id, field: 'letterClose', label: 'It ends with', placeholder: 'Sincerely,', test: 'letter-close' })
     const name = h('p', { class: 'rs-dim', test: 'letter-name' })
     const card = h('section', { class: 'pf-card pf-stack' }, to.el, text.el, close.el, name)
-    return { el: h('div', { class: 'pf-stack' }, none, h('div', { class: 'pf-none-actions rs-start' }, like), card), paint() {
+    return { el: h('div', { class: 'pf-stack' }, none, h('div', { class: 'pf-none-actions rs-start' }, draft, like), card), paint() {
       const some = !!said('letter') || !!said('letterTo') || document.activeElement === text.input
       none.hidden = some || ctx.frozen()
       card.hidden = !some
+      draft.hidden = ctx.frozen()
       like.hidden = ctx.frozen() || hasLetter(store, rec()) || lettersBeside(store, at.id).length === 0
       for (const one of [to, text, close]) one.paint()
       const n = (said('letter') || '').split(/\s+/).filter(Boolean).length
@@ -223,6 +274,16 @@ export function mountApplication(ctx, at) {
     return step ? { text: 'Next: ' + stepWord(store, step).toLowerCase() + ', ' + dayWords(store.value(step, 'day'), today) + '.', tone: 'plain', actions: [] } : null
   }
 
+  /** How many of the skills they name are on the resume. Worked out anew only when something in the file changed. */
+  let counted = { key: '', state: null }
+  function matchState(one) {
+    const key = [store.version, one.resume].join()
+    if (counted.key === key && store.version !== undefined) return counted.state
+    const { shown, off } = matchOf(store, resumeFor(store, one) || NOBODY, store.value(one, 'posting'))
+    counted = { key, state: shown.length + off.length ? { word: shown.length + ' of ' + (shown.length + off.length), tone: off.length ? 'warn' : 'good' } : null }
+    return counted.state
+  }
+
   const page = recordPage(ctx, at, {
     test: 'application-page', what: 'application', name: 'company',
     up: () => ({ label: 'Applications', path: 'applications' }),
@@ -236,6 +297,7 @@ export function mountApplication(ctx, at) {
     tabs: [
       { id: 'job', label: 'The job', state: () => null, mount: mountJob },
       { id: 'posting', label: 'Posting', state: (one) => (store.value(one, 'posting') ? { word: 'Kept', tone: 'plain' } : null), mount: mountPosting },
+      { id: 'match', label: 'Match', state: (one) => (store.value(one, 'posting') ? matchState(one) : null), mount: mountMatch },
       { id: 'letter', label: 'Cover letter', state: (one) => (hasLetter(store, one) ? { word: 'Written', tone: 'plain' } : null), mount: mountLetter },
       { id: 'history', label: 'History', state: (one) => ({ word: String(store.children(one.id, 'step').length), tone: 'plain' }), mount: mountHistory },
       { id: 'papers', label: 'What you send', aside: true, state: (one) => (sentOf(store, one) ? { word: 'Sent', tone: 'good' } : null), mount: mountPapers },

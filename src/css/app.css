@@ -124,3 +124,19 @@
 @media (min-width: 1100px) {
   [data-test="application-page"] .pf-aside { position: sticky; top: 12px; max-height: calc(100dvh - 104px); overflow: auto; }
 }
+
+/* ---- a posting beside a resume, the check, and what a model offers ---- */
+.rs-match-part h2 { margin: 0; font: 620 16px/24px var(--pf-font); }
+.rs-chip-good { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 11px 4px 8px; font: 500 14px/20px var(--pf-font); }
+.rs-chip-good > .pf-i { width: 14px; height: 14px; color: var(--pf-ok); }
+.rs-findings { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rs-finding { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--pf-panel); box-shadow: var(--pf-shadow-card); }
+.rs-finding p, .rs-offer p { margin: 0; overflow-wrap: anywhere; }
+.rs-finding-do { display: flex; flex-wrap: wrap; gap: 6px; }
+.rs-quote { color: var(--pf-muted); font: 400 13px/20px var(--pf-font); }
+.rs-offer { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px; }
+.rs-offer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; width: 100%; }
+.rs-offer .rs-doubt { padding: 6px 10px; border-radius: 8px; box-shadow: inset 3px 0 0 var(--pf-warn); background: var(--pf-slot); }
+.rs-asks h3 { margin: 0 0 4px; font: 600 14px/20px var(--pf-font); }
+.rs-asks ul { margin: 0; padding-left: 20px; }
+.rs-pin[aria-pressed="true"] { background: var(--pf-accent-soft); color: var(--pf-accent); }

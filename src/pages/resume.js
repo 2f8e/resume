@@ -3,19 +3,22 @@
 import { applicationFrom, saysForWhom } from '../parts/apply-actions.js'
 import { applicationsWith } from '../parts/apply-read.js'
 import { layOut, LOOKS } from '../parts/resume-layout.js'
-import { moveSection, show, showAll } from '../parts/resume-actions.js'
-import { contentOf, detailsOf, entriesOf, fileName, groupsOf, isBare, isOn, KIND, orderOf, personOf, pointsOf, reachOf, sectionName, textOf, whenOf } from '../parts/resume-read.js'
+import { checkOf, fixAll, setAside } from '../parts/check.js'
+import { moveSection, pin, show, showAll } from '../parts/resume-actions.js'
+import { contentOf, detailsOf, entriesOf, fileName, groupsOf, inOrder, isBare, isOn, KIND, orderOf, personOf, pointsOf, reachOf, sectionName, textOf, whenOf } from '../parts/resume-read.js'
 import { ACCENTS, KINDS, TEMPLATES } from '../parts/resume.js'
 import { skillsAt, tickUsed } from '../parts/skill-use.js'
 import { button, fill, h, icon } from '../shell/dom.js'
 import { createList } from '../shell/listpage.js'
 import { pickButton } from '../shell/picker.js'
-import { recordCheck, recordField } from '../shell/pieces.js'
+import { emptyBox, recordCheck, recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
 import { createRows, keepPlace } from '../shell/rows.js'
 import { drawSheet } from '../shell/sheet.js'
+import { askButton } from './ai-ask.js'
+import { helpPoint } from './ai-help.js'
 import { applicationRow, newApplication } from './apply-make.js'
-import { choiceField, count, tick } from './common.js'
+import { choiceField, count, tick, todayOf } from './common.js'
 import { newEntry, newSkill, newSummary } from './make.js'
 import { pagesOf, printer, savePdf, sheetView, textButton } from './resume-out.js'
 import { forWhom, resumeMenu } from './resumes.js'
@@ -89,13 +92,18 @@ export function mountResume(ctx, at) {
       })
       const open = button('', { class: 'pf-icon-btn', test: 'pick-open', icon: 'pen', label: 'Change what it says', onclick: () => ctx.go('entry/' + one) })
       const some = allNone(points, 'pick-points')
+      const top = button('', { class: 'pf-icon-btn rs-pin', test: 'pick-pin', icon: 'up', label: 'Keep it above the others', 'aria-pressed': 'false', onclick: () => ctx.act('Keep it on top', () => pin(store, at.id, one, !pinned())) })
+      const pinned = () => (store.value(rec(), 'first') || []).includes(one)
       const pointList = h('ul', { class: 'rs-ticks', test: 'pick-points' })
       const detailList = h('ul', { class: 'rs-ticks rs-ticks-wide', test: 'pick-details' })
       const pointHead = h('div', { class: 'rs-under-head' }, h('span', null, 'Bullet points'), some.el)
       const detailHead = h('div', { class: 'rs-under-head' }, h('span', null, 'Details'))
       const inside = h('div', { class: 'rs-under' }, pointHead, pointList, detailHead, detailList)
-      return { el: h('li', { class: 'rs-entry', test: 'pick-row', id: one }, h('div', { class: 'rs-tick-row' }, box.el, open), inside), paint() {
+      return { el: h('li', { class: 'rs-entry', test: 'pick-row', id: one }, h('div', { class: 'rs-tick-row' }, box.el, top, open), inside), paint() {
         box.paint()
+        top.hidden = ctx.frozen() || !isOn(store, rec(), now()) || entriesOf(store, store.value(now(), 'kind')).filter((each) => isOn(store, rec(), each)).length < 2
+        top.setAttribute('aria-pressed', String(pinned()))
+        top.title = pinned() ? 'It stands on top. Press to put it back by its date' : 'Keep it above the others'
         const [p, d] = [points(), details()]
         inside.hidden = !isOn(store, rec(), now()) || p.length + d.length === 0
         if (inside.hidden) return
@@ -112,7 +120,7 @@ export function mountResume(ctx, at) {
       const some = allNone(read, 'pick-' + kind)
       const el = h('section', { class: 'pf-card', test: 'pick-kind-' + kind }, h('header', { class: 'rs-part-head' }, h('h2', null, KIND[kind].section), some.el), list)
       return { el, paint() {
-        const entries = read()
+        const entries = inOrder(store, rec(), kind)
         el.hidden = entries.length === 0
         some.paint()
         rows.arrange(list, entries.map((one) => rows.of(one, entryRow)))
@@ -204,6 +212,7 @@ export function mountResume(ctx, at) {
       choiceField(ctx, { id, field: 'paper', label: 'Paper', test: 'look-paper', options: [['letter', 'US Letter'], ['a4', 'A4']] }),
       choiceField(ctx, { id, field: 'dates', label: 'Dates', test: 'look-when', options: [['month', 'With the month'], ['year', 'Only the year']] }),
     ]
+    const oneOrg = recordCheck(ctx, { id, field: 'oneOrg', label: 'Name a company once when you had several roles there', test: 'look-one-org' })
     const days = recordCheck(ctx, { id, field: 'days', label: 'Show the day too, where you gave one', test: 'look-days' })
     const places = recordCheck(ctx, { id, field: 'noPlaces', label: 'Leave out where the jobs were', test: 'look-no-places' })
 
@@ -221,7 +230,7 @@ export function mountResume(ctx, at) {
     return {
       el: h('div', { class: 'pf-stack' },
         h('section', { class: 'pf-card' }, h('h2', null, 'Template'), h('div', { class: 'rs-looks', role: 'group', 'aria-label': 'Template', test: 'looks' }, looks.map((one) => one.el))),
-        h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Colour'), h('div', { class: 'rs-inks', role: 'group', 'aria-label': 'Colour' }, inks)), choices.map((one) => one.el), days.el, places.el),
+        h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Colour'), h('div', { class: 'rs-inks', role: 'group', 'aria-label': 'Colour' }, inks)), choices.map((one) => one.el), days.el, oneOrg.el, places.el),
         order),
       paint() {
         const content = contentOf(store, rec())
@@ -232,6 +241,8 @@ export function mountResume(ctx, at) {
         }
         choices.forEach((one) => one.paint())
         days.paint()
+        oneOrg.paint()
+        oneOrg.el.hidden = store.value(rec(), 'oneOrg') !== true && !content.sections.some((one) => one.entries && one.entries.some((each, i) => i > 0 && each.org && each.org === one.entries[i - 1].org))
         days.el.hidden = store.value(rec(), 'dates') !== 'month' || !store.list('entry').some((one) => ['start', 'end'].some((field) => /^\d{4}-\d\d-\d\d$/.test(store.value(one, field) || '')))
         places.paint()
         const on = content.sections.map((one) => one.id)
@@ -248,6 +259,52 @@ export function mountResume(ctx, at) {
         if (list.contains(had)) (had.disabled ? had.parentNode.querySelector('button:not(:disabled)') || had : had).focus()
       },
     }
+  }
+
+  // ---- what could be better ----
+
+  const checkNow = () => checkOf(store, rec(), { pages: pagesOf(contentOf(store, rec())).pages.length, today: todayOf(ctx) })
+  const fixable = (found) => found.filter((one) => one.fix || one.all)
+  function mountCheck() {
+    const list = h('ul', { class: 'rs-findings', test: 'findings' })
+    const all = button('Correct all', { class: 'pf-btn', test: 'check-fix-all', icon: 'check', onclick: () => ctx.act('Correct bullet points', () => {
+      const n = fixAll(store, fixable(checkNow()))
+      ctx.sayUndo(count(n, 'bullet point', 'bullet points') + ' corrected, on every resume they stand on', 'check')
+    }) })
+    const words = h('p', { class: 'rs-dim', test: 'check-words' })
+    const none = emptyBox({ title: 'Nothing to say', text: 'No slip in the tense, no list of tools, no gap, no name written wrong. What it cannot know: whether it is true, and whether it fits this job.' })
+    let drawn = ''
+    const row = (one) => {
+      const point = one.point && store.get(one.point)
+      const entry = one.entry && store.get(one.entry)
+      return h('li', { class: 'rs-finding', test: 'finding', 'data-kind': one.kind, id: one.key },
+        h('div', { class: 'rs-finding-words' }, h('p', null, one.say), (point || entry) && h('p', { class: 'rs-quote' }, (entry ? store.value(entry, 'org') || store.value(entry, 'title') : '') + (point ? ': \u201c' + store.value(point, 'text').replace(/\*\*|__/g, '') + '\u201d' : ''))),
+        !ctx.frozen() && h('div', { class: 'rs-finding-do' },
+          (one.fix || one.all) && button('Correct it', { class: 'pf-btn', test: 'finding-fix', icon: 'check', onclick: () => ctx.act('Correct bullet point', () => {
+            fixAll(store, [one])
+            ctx.sayUndo('Corrected', 'check')
+          }) }),
+          point && !one.fix && askButton('Better wording\u2026', 'finding-ai', () => helpPoint(ctx, one.point)),
+          entry && button('Go there', { class: 'pf-btn pf-quiet', test: 'finding-go', onclick: () => ctx.go('entry/' + one.entry) }),
+          button('Fine as it is', { class: 'pf-btn pf-quiet', test: 'finding-fine', onclick: () => ctx.act('Fine as it is', () => {
+            setAside(store, at.id, one.key)
+            ctx.sayUndo('Put aside for this resume', 'check')
+          }) })))
+    }
+    return { el: h('div', { class: 'pf-stack' }, h('div', { class: 'rs-part-head' }, words, all), list, none), paint() {
+      const found = checkNow()
+      const fixes = fixable(found)
+      words.textContent = found.length ? 'What somebody who reads many resumes would notice. Each can be wrong: then put it aside.' : ''
+      all.hidden = fixes.length < 2 || ctx.frozen()
+      all.querySelector('span').textContent = 'Correct all ' + fixes.length + ' that are clear'
+      none.hidden = found.length > 0
+      const key = JSON.stringify([found, ctx.frozen()])
+      if (key === drawn) return
+      drawn = key
+      const had = list.contains(document.activeElement) ? Array.from(list.children).findIndex((el) => el.contains(document.activeElement)) : -1
+      fill(list, found.map(row))
+      if (had >= 0 && list.children.length) list.children[Math.min(had, list.children.length - 1)].querySelector('button').focus()
+    } }
   }
 
   // ---- whom it went to ----
@@ -303,6 +360,10 @@ export function mountResume(ctx, at) {
     tabs: [
       { id: 'content', label: 'What is on it', state: () => null, mount: mountContent },
       { id: 'look', label: 'Look', state: (one) => ({ word: LOOKS[store.value(one, 'template')].label, tone: 'plain' }), mount: mountLook },
+      { id: 'check', label: 'Check', state: () => {
+        const n = checkNow().length
+        return n ? { word: String(n), tone: 'warn' } : { word: 'Good', tone: 'good' }
+      }, mount: mountCheck },
       { id: 'applications', label: 'Applications', state: (one) => ({ word: String(applicationsWith(store, one.id).length), tone: 'plain' }), mount: mountApplications },
       { id: 'preview', label: 'Preview', aside: true, state: (one) => ({ word: count(pagesOf(contentOf(store, one)).pages.length, 'page', 'pages'), tone: 'plain' }), mount: mountPreview },
     ],

@@ -1,0 +1,103 @@
+// Where an AI model helps in this app: a bullet point, a cover letter, a posting. What goes out is in src/parts/ai-questions.js; the
+// window is the skeleton's (ai-ask.js). Everything that comes back is offered, and nothing is taken over but by a press.
+import { askLetter, askMatch, askPoint, givenIn } from '../parts/ai-questions.js'
+import { sentences, strangers } from '../parts/ai.js'
+import { resumeFor } from '../parts/apply-read.js'
+import { button, h } from '../shell/dom.js'
+import { openAsk } from './ai-ask.js'
+
+/** What stands below something a model wrote. */
+const doubt = (text, given) => {
+  const made = strangers(text, given)
+  return made.length ? h('p', { class: 'rs-doubt', test: 'ai-doubt' }, 'Not in what you wrote: ' + made.slice(0, 8).join(', ') + '. Is it true?') : null
+}
+const asksOf = (asks) => (sentences(asks).length ? h('section', { class: 'rs-asks', test: 'ai-asks' }, h('h3', null, 'It would be stronger with'), h('ul', null, sentences(asks).slice(0, 4).map((one) => h('li', null, one)))) : null)
+const CARE = 'A model can sound sure and be wrong. Read each word: you will be asked about it.'
+
+/** Better wordings of a bullet point. `take(text)` takes one over; without it the point itself is changed. */
+export function helpPoint(ctx, id, { posting = '', company = '' } = {}) {
+  const { store } = ctx
+  let asked = null
+  openAsk(ctx, {
+    test: 'ai-point', title: 'A better wording',
+    intro: '\u201c' + store.value(store.get(id), 'text').replace(/\*\*|__/g, '') + '\u201d',
+    sends: 'this bullet point, the others of the job with its title and company, details that are not only for you, and the skills you used there' + (posting ? ', and the posting' + (company ? ' of ' + company : '') : ''),
+    wish: 'What should it say or stress? A number helps most.',
+    question: (wish) => (asked = askPoint(store, store.get(id), { wish, posting })),
+    show(value, { close, again }) {
+      const given = givenIn(asked)
+      const offered = sentences(value.wordings)
+      return [
+        h('p', { class: 'pf-fs-text pf-fs-dim' }, CARE),
+        offered.length ? offered.slice(0, 3).map((text) => h('div', { class: 'pf-card rs-offer', test: 'ai-wording' }, h('p', null, text), doubt(text, given), button('Take this one', { class: 'pf-btn', test: 'ai-take', icon: 'check', onclick: () => ctx.act('Change bullet point', () => {
+          if (!store.get(id)) return
+          store.tx('Change bullet point', (t) => t.update(id, { text }))
+          close()
+          ctx.sayUndo('Changed', 'point')
+        }) }))) : h('p', { class: 'pf-fs-text' }, 'It has nothing better.'),
+        asksOf(value.asks),
+        h('div', { class: 'pf-form-foot' }, button('Ask again, with an answer', { class: 'pf-btn', test: 'ai-again', icon: 'repeat', onclick: () => again() })),
+      ]
+    },
+  })
+}
+
+/** A draft for the cover letter of an application. */
+export function helpLetter(ctx, id) {
+  const { store } = ctx
+  const app = store.get(id)
+  const resume = resumeFor(store, app)
+  let asked = null
+  openAsk(ctx, {
+    test: 'ai-letter', title: 'Draft the cover letter',
+    intro: 'A draft from what you have done and what they ask for. Make it yours: a letter that anybody could have sent helps nobody.',
+    sends: (resume ? 'what stands on the resume \u201c' + store.value(resume, 'name') + '\u201d without your name and contacts' : 'your history without your name and contacts, and without what is only for you') + ', the role, the company' + (store.value(app, 'posting') ? ', and the posting' : ''),
+    wish: 'Why this job? What should it mention?',
+    question: (wish) => (asked = askLetter(store, store.get(id), { wish })),
+    show(value, { close, again }) {
+      const paragraphs = sentences(value.paragraphs)
+      const text = paragraphs.join('\n\n')
+      const had = (store.value(store.get(id), 'letter') || '').trim()
+      const greeting = /^Dear [^\n]*/.exec(had) || ['Dear ' + (store.value(store.get(id), 'contact') || 'Hiring Manager').split(',')[0].trim() + ',']
+      return [
+        h('p', { class: 'pf-fs-text pf-fs-dim' }, CARE),
+        h('div', { class: 'pf-card rs-offer', test: 'ai-draft' }, paragraphs.map((one) => h('p', null, one)), doubt(text, givenIn(asked))),
+        asksOf(value.asks),
+        h('div', { class: 'pf-form-foot' }, button(had && had !== greeting[0] ? 'Put it in the place of the letter' : 'Take it as the letter', { class: 'pf-btn pf-primary', test: 'ai-take', icon: 'check', onclick: () => ctx.act('Draft letter', () => {
+          if (!store.get(id)) return
+          store.tx('Draft letter', (t) => t.update(id, { letter: greeting[0] + '\n\n' + text }))
+          close()
+          ctx.sayUndo('The draft is your letter now. Go over it once', 'letter')
+        }) }), button('Ask again, with an answer', { class: 'pf-btn', test: 'ai-again', icon: 'repeat', onclick: () => again() })),
+      ]
+    },
+  })
+}
+
+const SHOWN = { yes: ['You show it', 'good'], partly: ['Partly', 'warn'], no: ['Not there', 'plain'] }
+/** What a posting asks for, beside the history. `onPoint(id)`: somebody wants a bullet point on the resume. */
+export function helpMatch(ctx, id) {
+  const { store } = ctx
+  let asked = null
+  openAsk(ctx, {
+    test: 'ai-match', title: 'What do they ask for?',
+    intro: 'A model reads the posting and says, point by point, where your history shows what they look for.',
+    sends: 'the posting, and your whole history without your name, contacts, notes and what is only for you',
+    question: () => (asked = askMatch(store, store.get(id))),
+    show(value, { again }) {
+      const resume = resumeFor(store, store.get(id))
+      return [
+        h('p', { class: 'pf-fs-text pf-fs-dim' }, 'It can be wrong, and it only knows what you wrote down.'),
+        value.asks.slice(0, 14).map((one) => {
+          const where = Array.from(new Set(one.where.map((n) => asked.points.get(String(n).replace(/[^\d]/g, ''))))).map((point) => point && store.get(point)).filter(Boolean).slice(0, 3)
+          return h('div', { class: 'pf-card rs-offer', test: 'ai-ask' }, h('div', { class: 'rs-offer-head' }, h('strong', null, one.ask), h('span', { class: 'pf-state', 'data-tone': SHOWN[one.shown][1] }, SHOWN[one.shown][0])), h('p', null, one.say), where.map((point) => {
+            const on = !!resume && store.value(resume, 'points').includes(point.id) && store.value(resume, 'entries').includes(store.value(point, 'entry'))
+            return h('p', { class: 'rs-quote' }, '\u201c' + store.value(point, 'text').replace(/\*\*|__/g, '') + '\u201d', resume && (on ? h('span', { class: 'rs-dim' }, ' On your resume') : h('span', { class: 'rs-dim' }, ' Not on this resume')))
+          }))
+        }),
+        value.asks.length === 0 && h('p', { class: 'pf-fs-text' }, 'It found nothing that is asked for. Is the posting whole?'),
+        h('div', { class: 'pf-form-foot' }, button('Ask again', { class: 'pf-btn', test: 'ai-again', icon: 'repeat', onclick: () => again() })),
+      ]
+    },
+  })
+}

@@ -59,6 +59,11 @@ export function showAll(store, resumeId, recs, on) {
   }
   store.tx(on ? 'Show all of it' : 'Take all of it off', (t) => t.update(resumeId, patch))
 }
+/** An entry above the others of its kind on this resume, or back in its place by date. */
+export function pin(store, resumeId, entryId, on) {
+  const now = store.value(store.get(resumeId), 'first') || []
+  store.tx(on ? 'Keep it on top' : 'Back in its order', (t) => t.update(resumeId, { first: on ? plus(now, [entryId]).filter((id) => store.get(id)) : now.filter((id) => id !== entryId) }))
+}
 export function moveSection(store, resumeId, id, by) {
   const order = orderOf(store, store.get(resumeId))
   const at = order.indexOf(id)
@@ -72,7 +77,7 @@ export function moveSection(store, resumeId, id, by) {
   store.tx('Move section', (t) => t.update(resumeId, { order }))
 }
 
-const COPIED = ['headline', 'summary', 'contacts', 'entries', 'points', 'details', 'skills', 'jobSkills', 'template', 'accent', 'paper', 'size', 'fit', 'dates', 'days', 'noPlaces', 'order']
+const COPIED = ['headline', 'summary', 'contacts', 'entries', 'points', 'details', 'skills', 'jobSkills', 'template', 'accent', 'paper', 'size', 'fit', 'dates', 'days', 'noPlaces', 'order', 'first', 'oneOrg', 'fine']
 /** Everything there is, except the details: those are chosen one by one. */
 function allOf(store) {
   const entries = entriesOf(store)
@@ -84,7 +89,7 @@ export function addResume(store, { from, application, ...fields }) {
   const like = from ? store.get(from) : null
   const base = like ? Object.fromEntries(COPIED.map((field) => [field, store.value(like, field)])) : allOf(store)
   // what was deleted since is still named there, and cannot be named anew
-  for (const field of ['contacts', 'entries', 'points', 'details', 'skills']) if (base[field]) base[field] = base[field].filter((id) => store.get(id))
+  for (const field of ['contacts', 'entries', 'points', 'details', 'skills', 'first']) if (base[field]) base[field] = base[field].filter((id) => store.get(id))
   if (base.summary && !store.get(base.summary)) base.summary = null
   const own = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null && value !== undefined && value !== ''))
   return store.tx('Add resume', (t) => {

@@ -1,4 +1,5 @@
 // The screen of Resume (docs/PARTS.md, docs/app/SPEC.md): its places, what "New" makes and what "Search" finds.
+import { AI_SERVICES } from '../parts/ai.js'
 import { stateOf, STATES } from '../parts/apply-read.js'
 import { KIND, reachOf, whenOf } from '../parts/resume-read.js'
 import { mountDiagnostics } from '../shell/diagnostics.js'
@@ -59,6 +60,7 @@ export const SCREEN = {
     contact: { icon: 'mail', fields: ['value'], line: (ctx, rec) => reachOf(ctx.store.value(rec, 'kind'), of(ctx, rec, 'value')).text, path: () => 'me', open: (ctx, rec) => openContact(ctx, rec.id) },
     summary: { icon: 'text', fields: ['name', 'text'], path: () => 'me', open: (ctx, rec) => openSummary(ctx, rec.id) },
   },
+  services: [...AI_SERVICES],
   tabs: [...FIRST_TABS, workspaceTab(), HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,
 }
