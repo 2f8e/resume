@@ -2,9 +2,14 @@
 
 ## 2026.12.2
 
+- **Applications have a place of their own.** Each has its company, role, pay and contact, the job posting, a cover letter, the resume that goes with it, and a history of what happened and what is still to come. The menu shows how many need you today: when an interview or a reminder has come, or when nobody has answered for two weeks.
+- **What you sent is kept.** When you press "I applied", a copy of the resume and the letter is kept as they are. You can change both afterwards and still see what they have.
+- **The job posting is kept,** because it is taken down when the job is given away. Paste it, or choose the page you saved with Ctrl+S; many pages then fill in the company, the role, the place and the pay.
+- **Cover letters** take the look of their resume. Begin one like another one, and the company and the role in it are changed. Save it alone, or together with the resume in one PDF.
+- What a resume said about its company is still there, and one press makes an application of it.
 - Dates can be chosen on a calendar: one press for a month, one more for only the year or for a day as well. They can still be typed. A resume shows the day only when you tick that under "Look".
 - "I still work here" is a tick below the end of a job, with words of its own for education, projects and volunteering.
-- Certificates, awards, publications, volunteering and other things each have their own place in the menu. They were together under "More".
+- Certificates, awards, publications, volunteering and other things each have their own place in the menu. They were together under "More". Skills stand with them.
 
 ## 2026.12.1
 

@@ -1,59 +1,85 @@
-// A resume on its way out of the app: as a PDF, in print and as text. All are drawn from what contentOf() gives, by the
+// A resume, or the letter that goes with it, on its way out of the app: as a PDF, in print and as text. All are drawn from what contentOf() gives, by the
 // layout the preview uses, so they are the same, and nothing else of the file is in them.
 import { pdfOf } from '../parts/pdf.js'
 import { layOut } from '../parts/resume-layout.js'
-import { contentOf, fileName, personOf, textOf } from '../parts/resume-read.js'
-import { h } from '../shell/dom.js'
+import { contentOf, fileName, personOf } from '../parts/resume-read.js'
+import { button, fill, h } from '../shell/dom.js'
+import { openMenu } from '../shell/listpage.js'
 import { drawSheet, pictureSheet } from '../shell/sheet.js'
+import { count } from './common.js'
 
-let last = { key: '', sheet: null }
-/** The pages of what stands on a resume. The same content is laid out once: the notice, the preview and the PDF ask for it. */
+const recent = [] // the last few that were laid out
+/** The pages of what stands on a resume or a letter. The same content is laid out once: the notice, the preview and the PDF ask for it. */
 export function pagesOf(content) {
   const key = JSON.stringify(content)
-  if (key !== last.key) last = { key, sheet: layOut(content) }
-  return last.sheet
+  let one = recent.find((had) => had.key === key)
+  if (!one) recent.unshift((one = { key, sheet: layOut(content) }))
+  if (recent.length > 6) recent.pop()
+  return one.sheet
 }
 /** The pages as elements, one below the other. */
-export const drawSheets = (sheet) => sheet.pages.map((page, i) => drawSheet(sheet, page.ops, 'Page ' + (i + 1) + ' of ' + sheet.pages.length))
+const drawSheets = (sheet) => sheet.pages.map((page, i) => drawSheet(sheet, page.ops, 'Page ' + (i + 1) + ' of ' + sheet.pages.length))
 
-/** The resume as a PDF among the downloads. A page with letters the PDF's own fonts lack goes in as a picture with its words behind it. */
-export function savePdf(ctx, id) {
-  const { store } = ctx
-  const rec = store.get(id)
-  const sheet = pagesOf(contentOf(store, rec))
+/** Pages as a PDF among the downloads. One with letters the PDF's own fonts lack goes in as a picture with its words behind it. */
+export function savePages(ctx, sheet, what, name) {
   const pictures = sheet.pages.map((page) => (page.foreign ? pictureSheet(sheet, page.ops) : null))
-  const { name } = personOf(store)
-  const text = pdfOf(sheet, { title: [name, 'resume'].filter(Boolean).join(', '), author: name, at: new Date(ctx.now()).toISOString(), words: true }, pictures)
-  ctx.planfile.file.downloadText(fileName(store, rec) + '.pdf', text, 'application/pdf')
+  const person = personOf(ctx.store).name
+  const text = pdfOf(sheet, { title: [person, what].filter(Boolean).join(', '), author: person, at: new Date(ctx.now()).toISOString(), words: true }, pictures)
+  ctx.planfile.file.downloadText(name + '.pdf', text, 'application/pdf')
 }
-export function saveText(ctx, id, md) {
-  const { store } = ctx
-  const rec = store.get(id)
-  ctx.planfile.file.downloadText(fileName(store, rec) + (md ? '.md' : '.txt'), textOf(contentOf(store, rec), md), md ? 'text/markdown' : 'text/plain')
-}
+export const savePdf = (ctx, id) => savePages(ctx, pagesOf(contentOf(ctx.store, ctx.store.get(id))), 'resume', fileName(ctx.store))
 /** The text on the clipboard, for a form that wants it typed in; where the browser does not allow that, as a file. */
-export async function copyText(ctx, id) {
-  const { store } = ctx
-  const text = textOf(contentOf(store, store.get(id)))
+export async function copyText(ctx, text, name) {
   try {
     await navigator.clipboard.writeText(text)
     ctx.layers.toast('Copied as text', { key: 'copied' })
   } catch (err) {
-    saveText(ctx, id, false)
+    ctx.planfile.file.downloadText(name + '.txt', text, 'text/plain')
     ctx.layers.toast('The browser did not allow copying, so the text is among your downloads.', { kind: 'note', key: 'copied' })
   }
+}
+/** The button "As text" and what it offers. `read()` → { plain, md, name }; `md` is optional. */
+export function textButton(ctx, test, read) {
+  const file = (text, name, type) => ctx.planfile.file.downloadText(name, text, type)
+  const el = button('As text', { class: 'pf-btn', test, icon: 'text', 'aria-haspopup': 'menu', onclick: () => {
+    const { plain, md, name } = read()
+    openMenu(ctx, el, [
+      { label: 'Copy the text', icon: 'copy', test: 'text-copy', run: () => copyText(ctx, plain, name) },
+      { label: 'Save as a text file', icon: 'download', test: 'text-plain', run: () => file(plain, name + '.txt', 'text/plain') },
+      md && { label: 'Save as Markdown', icon: 'download', test: 'text-md', run: () => file(md, name + '.md', 'text/markdown') },
+    ])
+  } })
+  return el
+}
+
+/** The pages on the screen, with a sentence about them, and the button that makes them large enough to read on a phone. → { sheets, words, larger, paint(sheet) } */
+export function sheetView(test) {
+  const sheets = h('div', { class: 'rs-sheets', test })
+  const words = h('p', { class: 'rs-dim', test: test + '-words' })
+  const larger = button('Larger', { class: 'pf-btn rs-larger', test: test + '-size', icon: 'search', 'aria-pressed': 'false', onclick: () => {
+    const large = !sheets.classList.contains('rs-large')
+    sheets.classList.toggle('rs-large', large)
+    larger.setAttribute('aria-pressed', String(large))
+  } })
+  let drawn = null
+  return { sheets, words, larger, paint(sheet) {
+    if (sheet === drawn) return
+    drawn = sheet
+    const foreign = sheet.pages.some((page) => page.foreign)
+    words.textContent = count(sheet.pages.length, 'page', 'pages') + (sheet.smaller ? ', the text a little smaller to make it fit' : '') + (foreign ? '. It has letters that a small PDF cannot hold as type, so that page goes in as a picture. The words can still be searched and copied' : '') + '.'
+    fill(sheets, drawSheets(sheet))
+  } }
 }
 
 let box = null // what is being printed
 /**
- * Print a resume and nothing else of the app. The browser draws what is printed after "beforeprint", so the pages are put
+ * Print pages and nothing else of the app. `contentNow()`: what stands on them, or null. The browser draws what is printed after "beforeprint", so the pages are put
  * beside the app then, and taken away afterwards; that is how they come out with the browser's own menu, too. → { print(), leave() }
  */
-export function printer(ctx, id) {
+export function printer(ctx, contentNow) {
   const on = () => {
-    const rec = ctx.store.get(id)
-    if (box || !rec) return
-    const content = contentOf(ctx.store, rec)
+    const content = box ? null : contentNow()
+    if (!content) return
     box = h('div', { class: 'rs-print', test: 'print-sheets', 'data-size': content.paper }, drawSheets(pagesOf(content)))
     document.body.append(box)
   }

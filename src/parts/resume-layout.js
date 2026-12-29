@@ -96,7 +96,7 @@ function draw(content, k) {
     let before = at.before || 0
     return clean(words).split('\n').flatMap((raw) => {
       if (!raw.trim()) {
-        before = 5 * k
+        before = (at.gap || 5) * k
         return []
       }
       const point = /^\s*[-*\u2022]\s+(.*)$/.exec(raw)
@@ -230,6 +230,15 @@ function draw(content, k) {
     } }))
   }
 
+  /** A cover letter: the day, whom it goes to, what is written, and the name. It is read as a letter, so it is never as small as a list. */
+  function letterOf({ day, to, text: written, close }, at) {
+    const size = Math.max(body, 10.2 * k)
+    const block = (words, before) => clean(words).split('\n').filter((line) => line.trim()).flatMap((line, i) => para(line.trim(), { ...at, size, plain: true, before: i ? 0 : before }))
+    const end = [...block(close, 12 * k), ...block(content.name, 14 * k)]
+    end.slice(0, -1).forEach((piece) => (piece.keep = true)) // the name never stands alone on a page
+    return [...block(day, 22 * k), ...block(to, 12 * k), ...text(written, { ...at, size, gap: 9, before: 16 * k }), ...end]
+  }
+
   function head(x, w) {
     const name = flat(content.name)
     const line = flat(content.headline)
@@ -264,7 +273,7 @@ function draw(content, k) {
   pageAt(0)
   const main = content.sections.filter((one) => !look.panel || !ASIDE.includes(one.id))
   const top = head(left, right - left)
-  const ends = flow([...top, ...main.flatMap((one, i) => section(one, { x: left, w: right - left, first: i === 0 && top.length === 0 }))], 'main')
+  const ends = flow([...top, ...(content.letter ? letterOf(content.letter, { x: left, w: right - left }) : []), ...main.flatMap((one, i) => section(one, { x: left, w: right - left, first: i === 0 && top.length === 0 }))], 'main')
   if (look.panel) {
     const at = { x: 26, w: look.panel - 26 - 20, narrow: true, small: true }
     const ways = content.contacts.length ? [heading('Contact', { ...at, first: true }), ...content.contacts.flatMap((one, i) => para([{ text: flat(one.text), link: one.link || undefined }], { ...at, before: i ? 3 * k : 0 }))] : []
@@ -290,7 +299,7 @@ function draw(content, k) {
 }
 
 /**
- * `content`: what contentOf() gives. → { width, height, pages: [{ ops, foreign }], scale, smaller, over, filled }. `smaller`: it was
+ * `content`: what contentOf() gives, or letterContent() of apply-read.js, which has a `letter`. → { width, height, pages: [{ ops, foreign }], scale, smaller, over, filled }. `smaller`: it was
  * made smaller to come out with as many pages as were asked for; `over`: that did not help. `filled`: how much of the last page
  */
 export function layOut(content) {

@@ -1,26 +1,29 @@
 // The page of one resume: what stands on it, ticked one by one; how it looks; what it is for; and beside all of that the
 // pages as they will be printed.
+import { applicationFrom, saysForWhom } from '../parts/apply-actions.js'
+import { applicationsWith } from '../parts/apply-read.js'
 import { layOut, LOOKS } from '../parts/resume-layout.js'
 import { moveSection, show, showAll } from '../parts/resume-actions.js'
-import { contentOf, detailsOf, entriesOf, groupsOf, isBare, isOn, KIND, orderOf, personOf, pointsOf, reachOf, sectionName, whenOf } from '../parts/resume-read.js'
+import { contentOf, detailsOf, entriesOf, fileName, groupsOf, isBare, isOn, KIND, orderOf, personOf, pointsOf, reachOf, sectionName, textOf, whenOf } from '../parts/resume-read.js'
 import { ACCENTS, KINDS, TEMPLATES } from '../parts/resume.js'
 import { button, fill, h, icon } from '../shell/dom.js'
-import { openMenu } from '../shell/listpage.js'
+import { createList } from '../shell/listpage.js'
 import { pickButton } from '../shell/picker.js'
 import { recordCheck, recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
 import { createRows, keepPlace } from '../shell/rows.js'
 import { drawSheet } from '../shell/sheet.js'
-import { beenWords, choiceField, count, dayField, tick, todayOf } from './common.js'
+import { applicationRow, newApplication } from './apply-make.js'
+import { choiceField, count, tick } from './common.js'
 import { newEntry, newSkill, newSummary } from './make.js'
-import { copyText, drawSheets, pagesOf, printer, savePdf, saveText } from './resume-out.js'
+import { pagesOf, printer, savePdf, sheetView, textButton } from './resume-out.js'
 import { forWhom, resumeMenu } from './resumes.js'
 
 export function mountResume(ctx, at) {
   const { store } = ctx
   const id = () => at.id
   const rec = () => store.get(at.id)
-  const out = printer(ctx, at.id)
+  const out = printer(ctx, () => (rec() ? contentOf(store, rec()) : null))
   const set = (label, patch) => ctx.act(label, () => store.tx(label, (t) => t.update(at.id, patch)))
   const put = (one, on) => ctx.act('Change resume', () => show(store, at.id, store.get(one), on))
   const all = (read, on) => ctx.act('Change resume', () => showAll(store, at.id, read(), on))
@@ -237,55 +240,41 @@ export function mountResume(ctx, at) {
     }
   }
 
-  // ---- what it is for ----
+  // ---- whom it went to ----
 
-  function mountFor() {
-    const today = todayOf(ctx)
-    const fields = [
-      recordField(ctx, { id, field: 'role', label: 'Role', test: 'for-role' }),
-      recordField(ctx, { id, field: 'company', label: 'Company', test: 'for-company' }),
-      recordField(ctx, { id, field: 'link', label: 'Where the job is described', placeholder: 'example.com/jobs/12', test: 'for-link' }),
-      recordField(ctx, { id, field: 'sent', label: 'Sent on', test: 'for-sent', said: (day) => beenWords(day, today), ...dayField(ctx) }),
-    ]
-    const note = recordField(ctx, { id, field: 'note', label: 'Notes', long: true, placeholder: 'Who you wrote to, what they asked for', test: 'for-note' })
-    return {
-      el: h('div', { class: 'pf-card pf-stack' }, h('p', { class: 'rs-dim' }, 'Only for you: none of this stands on the resume. The company is in the name of the PDF.'), h('div', { class: 'pf-pair' }, fields.map((one) => one.el)), note.el),
-      paint: () => [...fields, note].forEach((one) => one.paint()),
-    }
+  function mountApplications() {
+    const list = createList(ctx, {
+      test: 'resume-applications',
+      read: () => ({ groups: [{ id: 'all', rows: applicationsWith(store, at.id).map((app) => applicationRow(ctx, app)) }] }),
+      empty: () => ({ title: 'Nobody has it yet', text: 'An application holds the company, the posting, the cover letter and what became of it, and this resume with it.', actions: [{ label: 'New application', icon: 'plus', test: 'resume-apply-first', run: () => newApplication(ctx, { resume: at.id }) }] }),
+    })
+    const add = button('New application', { class: 'pf-btn', test: 'resume-apply', icon: 'plus', onclick: () => newApplication(ctx, { resume: at.id }) })
+    const note = recordField(ctx, { id, field: 'note', label: 'Notes about this resume', long: true, placeholder: 'What it is good for, what to try next. Only for you.', test: 'resume-note' })
+    return { el: h('div', { class: 'pf-stack' }, h('header', { class: 'rs-part-head' }, h('h2', null, 'Where you sent it'), add), list.el, h('div', { class: 'pf-card' }, note.el)), paint() {
+      list.paint()
+      add.hidden = ctx.frozen() || list.rows().length === 0
+      note.paint()
+    } }
   }
 
   // ---- the pages ----
 
   function mountPreview() {
-    const sheets = h('div', { class: 'rs-sheets', test: 'preview' })
-    const larger = button('Larger', { class: 'pf-btn rs-larger', test: 'preview-size', icon: 'search', 'aria-pressed': 'false', onclick: () => {
-      const large = !sheets.classList.contains('rs-large')
-      sheets.classList.toggle('rs-large', large)
-      larger.setAttribute('aria-pressed', String(large))
-    } })
-    const text = button('As text', { class: 'pf-btn', test: 'resume-text', icon: 'text', 'aria-haspopup': 'menu', onclick: () => openMenu(ctx, text, [
-      { label: 'Copy the text', icon: 'copy', test: 'text-copy', run: () => copyText(ctx, at.id) },
-      { label: 'Save as a text file', icon: 'download', test: 'text-plain', run: () => saveText(ctx, at.id, false) },
-      { label: 'Save as Markdown', icon: 'download', test: 'text-md', run: () => saveText(ctx, at.id, true) },
-    ]) })
+    const view = sheetView('preview')
+    const text = textButton(ctx, 'resume-text', () => {
+      const content = contentOf(store, rec())
+      return { plain: textOf(content), md: textOf(content, true), name: fileName(store) }
+    })
     const save = button('Save as PDF', { class: 'pf-btn pf-primary', test: 'resume-pdf', icon: 'download', onclick: () => ctx.act('Save the PDF', () => savePdf(ctx, at.id)) })
     const print = button('Print', { class: 'pf-btn', test: 'resume-print', icon: 'print', onclick: () => out.print() })
-    const words = h('p', { class: 'rs-dim', test: 'preview-words' })
-    let drawn = null
-    return {
-      el: h('div', { class: 'pf-stack rs-preview' }, h('div', { class: 'rs-outs' }, save, print, text, larger), words, sheets),
-      paint() {
-        const sheet = pagesOf(contentOf(store, rec()))
-        if (sheet === drawn) return
-        drawn = sheet
-        const foreign = sheet.pages.some((page) => page.foreign)
-        words.textContent = count(sheet.pages.length, 'page', 'pages') + (sheet.smaller ? ', the text a little smaller to make it fit' : '') + (foreign ? '. It has letters that a small PDF cannot hold as type, so that page goes in as a picture. The words can still be searched and copied' : '') + '.'
-        fill(sheets, drawSheets(sheet))
-      },
-    }
+    return { el: h('div', { class: 'pf-stack rs-preview' }, h('div', { class: 'rs-outs' }, save, print, text, view.larger), view.words, view.sheets), paint: () => view.paint(pagesOf(contentOf(store, rec()))) }
   }
 
   function next(one) {
+    if (saysForWhom(store, one)) return { text: 'This resume says itself whom it is for: ' + ([store.value(one, 'role'), store.value(one, 'company')].filter(Boolean).join(', ') || 'a job') + '. Applications have a place of their own now, with the letter and what became of it.', tone: 'info', actions: [{ label: 'Make it an application', test: 'next-move', run: () => ctx.act('Make an application of it', () => {
+      ctx.go('application/' + applicationFrom(store, at.id))
+      ctx.sayUndo('Now an application of its own', 'application')
+    }) }] }
     const content = contentOf(store, one)
     const person = personOf(store)
     if (!person.name) return { text: 'Your name is missing at the top.', tone: 'warn', actions: [{ label: 'Add your name', test: 'next-me', run: () => ctx.go('me') }] }
@@ -298,13 +287,13 @@ export function mountResume(ctx, at) {
   const page = recordPage(ctx, at, {
     test: 'resume-page', what: 'resume', name: 'name',
     up: () => ({ label: 'Resumes', path: 'resumes' }),
-    state: (one) => (store.value(one, 'archived') === true ? { word: 'In the archive', tone: 'plain' } : store.value(one, 'sent') ? { word: 'Sent ' + beenWords(store.value(one, 'sent'), todayOf(ctx)), tone: 'good' } : null),
-    facts: (one) => [{ icon: 'folder', text: forWhom(store, one) }].filter((fact) => fact.text),
+    state: (one) => (store.value(one, 'archived') === true ? { word: 'In the archive', tone: 'plain' } : null),
+    facts: (one) => [{ icon: 'mail', text: forWhom(store, one) }].filter((fact) => fact.text),
     next,
     tabs: [
       { id: 'content', label: 'What is on it', state: () => null, mount: mountContent },
       { id: 'look', label: 'Look', state: (one) => ({ word: LOOKS[store.value(one, 'template')].label, tone: 'plain' }), mount: mountLook },
-      { id: 'for', label: 'What it is for', state: () => null, mount: mountFor },
+      { id: 'applications', label: 'Applications', state: (one) => ({ word: String(applicationsWith(store, one.id).length), tone: 'plain' }), mount: mountApplications },
       { id: 'preview', label: 'Preview', aside: true, state: (one) => ({ word: count(pagesOf(contentOf(store, one)).pages.length, 'page', 'pages'), tone: 'plain' }), mount: mountPreview },
     ],
     first: () => 'content',

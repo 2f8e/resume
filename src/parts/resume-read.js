@@ -109,8 +109,8 @@ export function contentOf(store, resume) {
 /** Nothing stands on it but perhaps a name. */
 export const isBare = (content) => content.sections.length === 0 && content.contacts.length === 0
 
-/** What a file of it is called. The name of the company is in it and never in the file, where anybody can read it. */
-export const fileName = (store, resume) => [personOf(store).name || 'Resume', personOf(store).name ? 'resume' : '', store.value(resume, 'company') || ''].filter(Boolean).join(', ')
+/** What a file is called: "Kim Example, resume, Acme". The company is only in the name, never in a resume, where the next one could read it. */
+export const fileName = (store, company, what = 'resume') => [personOf(store).name, what, company].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())
 
 const bare = (text) => String(text).replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, '$2').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1 ($2)')
 /** The resume as text: `md` as Markdown, otherwise plain, for the fields of a form that takes no PDF. */

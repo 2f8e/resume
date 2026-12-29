@@ -108,3 +108,13 @@
   .rs-print .pf-paper { box-shadow: none; outline: 0; break-after: page; }
   .rs-print .pf-paper:last-child { break-after: auto; }
 }
+
+/* ---- applications ---- */
+[data-test="application-page"] .pf-aside { flex: 1 1 0; max-width: 560px; }
+.rs-posting { max-height: none; }
+.rs-posting > :first-child { margin-top: 0; }
+.rs-posting-in { min-height: 120px; max-height: 40vh; overflow: auto; }
+.rs-posting-or { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; }
+@media (min-width: 1100px) {
+  [data-test="application-page"] .pf-aside { position: sticky; top: 12px; max-height: calc(100dvh - 104px); overflow: auto; }
+}

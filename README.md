@@ -4,6 +4,7 @@ Your work history in one HTML file that saves into itself, and as many resumes f
 
 - **Write everything down once.** Jobs, education, projects, certificates and more, each with its bullet points and any details worth keeping: the team, the tools, the budget. What is only for you, such as a salary, can be marked so. It can never stand on a resume, and neither can your notes.
 - **Make a resume for each job you apply for.** Tick what belongs on it, down to the single bullet point, detail and skill. Give it its own headline and summary, and begin a new one like an old one. Correct a job once, and it is correct on all of them.
+- **Follow every application.** The company, the posting as it stood on its page, the cover letter, the resume you sent, and each step until they decide. What you sent is kept as it was, also when you change your resume later. You are told when a day has come, or when nobody has answered for two weeks.
 - **Choose how it looks.** Five templates, eight colours, US Letter or A4, the order of the sections. It can be made to fit one page or two. The preview beside your ticks is what is printed.
 - **Save it as a PDF**, print it, or take it as text for a form that wants it typed in. The PDF holds real text that application systems can read, and its links can be pressed.
 
@@ -26,6 +27,8 @@ node tools/planfile.mjs job me.html Engineer --at "Example Shop" --from 2021-03 
 node tools/planfile.mjs point me.html "Example Shop" "Made the search four times faster"
 node tools/planfile.mjs show me.html
 node tools/planfile.mjs pdf me.html --resume "Backend jobs"
+node tools/planfile.mjs application me.html Acme --role Engineer --posting saved-page.html
+node tools/planfile.mjs pdf me.html --for Acme --letter
 node tools/test.mjs         # builds, then runs the tests
 ```
 

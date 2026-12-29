@@ -40,25 +40,25 @@ export function newEntry(ctx, kind = 'job') {
   })
 }
 
-export function newResume(ctx, like) {
+/** `like`: the resume it begins like. `application`: the one it is for. */
+export function newResume(ctx, { like, application } = {}) {
   const { store } = ctx
   const others = store.list('resume')
   const label = (rec) => ({ id: rec.id, label: store.value(rec, 'name') })
   const from = like ? store.get(like) : null
+  const app = application ? store.get(application) : null
   openForm(ctx, {
     test: 'add-resume', title: 'New resume', submit: 'Make it',
     intro: others.length ? 'It begins like another one, or with everything you have. Then you untick what does not belong.' : 'It begins with everything you have. Then you untick what does not belong, and choose how it looks.',
     fields: [
-      { id: 'name', label: 'What do you call it?', required: 'Give it a name. Only you see it.', placeholder: 'Backend jobs, or the name of a company' },
+      { id: 'name', label: 'What do you call it?', value: app ? store.value(app, 'company') : null, required: 'Give it a name. Only you see it.', placeholder: 'Backend jobs, or the name of a company' },
       ...(others.length ? [{ id: 'from', label: 'Begin like', kind: 'pick', value: from ? label(from) : null, none: 'With everything', options: () => others.map(label), placeholder: 'With everything' }] : []),
       ...(from ? [] : [{ id: 'template', label: 'How it looks', kind: 'choice', value: 'classic', options: Object.entries(LOOKS).map(([id, look]) => ({ id, label: look.label })), when: (now) => !(now.from && now.from.id) }]),
-      { id: 'company', label: 'For which company', more: true },
-      { id: 'role', label: 'For which role', more: true },
       { id: 'grows', label: 'Put on it what I add later', kind: 'check', value: !others.length, more: others.length > 0 },
     ],
     run({ from: other, template, grows, ...fields }) {
       const id = other && other.id ? other.id : null
-      return 'resume/' + addResume(store, { ...fields, from: id, template: id ? null : template, grows: grows === true })
+      return 'resume/' + addResume(store, { ...fields, application, from: id, template: id ? null : template, grows: grows === true })
     },
   })
 }

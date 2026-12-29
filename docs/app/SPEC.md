@@ -10,9 +10,22 @@ One person's work history in one file, and the resumes made from it.
 
 The order of the entries is by date, the newest first, always. The order of the points, details and skills is that of the history; the order of the sections is the resume's (`order`).
 
+## Applications
+
+An `application` is one try at one job (`src/parts/apply.js`): the company, the role, who to talk to, the posting, the cover letter, the resume that goes with it, how it stands, and its `step`s: what happened, and what is still to come (`open`).
+
+- **What was sent is kept.** When somebody says "I applied", the resume and the letter are copied into `sent` as what a page is drawn from. A resume goes on changing, and may be deleted; the copy does not. It is shown as "As sent". The content is kept and not the drawn pages, so a later version of a template may break a line elsewhere. Its shape is part of the file format: a test holds a copy of today's, and `sentOf()` makes it whole again before anything is drawn from it, because a file can be changed by hand.
+- **The posting is kept** as text with the marks of Markdown, because it is taken down when the job is given away. It is pasted, or read from the page somebody saved (`src/parts/posting.js`). The app cannot fetch it: a page in a file may not read another page. What a page says about itself for search engines (schema.org, JobPosting) fills in the company, the role, the place and the pay. The reader builds nothing of the page and runs nothing of it.
+- **The cover letter** belongs to its application and looks like its resume. A new one can begin like another one, with the names changed.
+- **It says when something is due:** a step whose day has come, or two weeks without a word (`needOf()`). The menu shows how many.
+- **Its state is a word and no fixed list** in the file, so that a later version can add one without an older one refusing the record.
+
+Until 2026.12.1 a resume held `role`, `company`, `link` and `sent` itself. They are still read, and its page offers to make an application of them. Nothing writes them any more.
+
 ## What never leaves
 
-- the `note` of an entry, and the `role`, `company`, `link`, `sent` and `note` of a resume. Only the company is in the name of the PDF file.
+- the `note` of an entry and of a resume.
+- an application, all of it but its letter, which is given only to `letterContent()`. No resume names a company somebody applied to, and neither do `show` and `export --md`. The company is in the name of the PDF file.
 - a `detail` with `own`. It is left out where the content is put together (`contentOf()`), whatever the lists of a resume say, and it is not offered there.
 
 A template, the text and the PDF are given what `contentOf()` returns and never a record. The file itself holds everything, and the app says so where a copy is downloaded.
@@ -29,4 +42,4 @@ Dates are a year, a month or a day, as somebody remembers them, typed or chosen 
 
 ## Not in it
 
-Cover letters, a list of applications with their state, reading in an old resume, a photograph, resumes in several languages from one history. Each would be a decision of its own.
+Sending an application, a calendar of interviews, reading in an old resume, a photograph, resumes in several languages from one history. Each would be a decision of its own.

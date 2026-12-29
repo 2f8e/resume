@@ -1,0 +1,256 @@
+// The page of one application: the job, its posting, the cover letter, what happened, and beside it the papers that go out.
+import { beginLetter, finishStep, markApplied, setState } from '../parts/apply-actions.js'
+import { dayApplied, hasLetter, letterText, needOf, papersNow, resumeFor, sentOf, stateOf, STATES, stepsOf, stepWord } from '../parts/apply-read.js'
+import { fileName, personOf, textOf, webOf } from '../parts/resume-read.js'
+import { button, fill, h } from '../shell/dom.js'
+import { createList } from '../shell/listpage.js'
+import { renderMarkdown } from '../shell/markdown.js'
+import { pickButton } from '../shell/picker.js'
+import { emptyBox, initials, recordField } from '../shell/pieces.js'
+import { recordPage } from '../shell/recordpage.js'
+import { applicationMenu } from './applications.js'
+import { chooseLetter, keepPosting, lettersBeside, newStep, openApplied, openStep } from './apply-make.js'
+import { count, dayWords, todayOf } from './common.js'
+import { newResume } from './make.js'
+import { pagesOf, printer, savePages, sheetView, textButton } from './resume-out.js'
+
+export function mountApplication(ctx, at) {
+  const { store } = ctx
+  const id = () => at.id
+  const rec = () => store.get(at.id)
+  const said = (field) => store.value(rec(), field)
+  const change = (state) => ctx.act('Change state', () => {
+    setState(store, at.id, state, todayOf(ctx))
+    ctx.sayUndo(STATES[state].word, 'application')
+  })
+  /** The state as somebody presses it. That it was sent is asked for, because a copy is kept then. */
+  const press = (state) => (state === 'applied' && !sentOf(store, rec()) && stateOf(store, rec()) === 'saved' ? openApplied(ctx, at.id) : change(state))
+  const tabNow = () => ctx.state.get('page').split('/')[2] || ''
+
+  // ---- the job ----
+
+  function mountJob() {
+    const states = Object.entries(STATES).map(([state, { word }]) => ({ state, el: h('button', { type: 'button', class: 'pf-seg-btn', test: 'state-' + state, onclick: () => press(state) }, word) }))
+    const resume = pickButton(ctx, {
+      test: 'application-resume', label: 'Resume', none: 'No resume', placeholder: 'Find a resume',
+      options: () => store.list('resume').filter((one) => store.value(one, 'archived') !== true).map((one) => ({ id: one.id, label: store.value(one, 'name') })),
+      text: () => (resumeFor(store, rec()) ? store.value(resumeFor(store, rec()), 'name') : 'None yet'),
+      onPick: (value) => ctx.act('Choose resume', () => store.tx('Choose resume', (t) => t.update(at.id, { resume: value ? value.id : null }))),
+    })
+    const open = button('Open it', { class: 'pf-btn', test: 'application-resume-open', icon: 'right', onclick: () => ctx.go('resume/' + said('resume')) })
+    const make = button('One for this job', { class: 'pf-btn', test: 'application-resume-new', icon: 'plus', onclick: () => newResume(ctx, { like: said('resume'), application: at.id }) })
+    const field = (name, label, more) => recordField(ctx, { id, field: name, label, test: 'application-' + name, ...more })
+    const fields = [field('role', 'Role'), field('place', 'Place', { placeholder: 'Town, or Remote' }), field('pay', 'Pay'), field('source', 'Where you found it', { placeholder: 'LinkedIn, a friend, \u2026' }), field('contact', 'Who you talk to', { placeholder: 'Dana Smith, recruiter' }), field('reach', 'How to reach them', { placeholder: 'Email or phone' }), field('link', 'Address of the posting', { placeholder: 'example.com/jobs/12' })]
+    const note = field('note', 'Notes', { long: true, placeholder: 'What to ask, what to mention. Only for you.' })
+    return { el: h('div', { class: 'pf-stack' },
+      h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'How it stands'), h('div', { class: 'pf-seg', role: 'group', 'aria-label': 'How it stands', test: 'states' }, states.map((one) => one.el))), h('div', { class: 'rs-summary' }, resume.el, open, make)),
+      h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-pair' }, fields.map((one) => one.el)), note.el)), paint() {
+      for (const one of states) {
+        one.el.setAttribute('aria-pressed', String(stateOf(store, rec()) === one.state))
+        one.el.disabled = ctx.frozen()
+      }
+      resume.paint()
+      resume.el.hidden = store.list('resume').length === 0
+      open.hidden = !resumeFor(store, rec())
+      make.hidden = ctx.frozen()
+      for (const one of [...fields, note]) one.paint()
+    } }
+  }
+
+  // ---- the posting ----
+
+  function mountPosting() {
+    const words = h('p', { class: 'rs-dim', test: 'posting-words' })
+    const again = button('Take it again', { class: 'pf-btn', test: 'posting-again', icon: 'repeat', onclick: () => keepPosting(ctx, at.id) })
+    const edit = button('Change the text', { class: 'pf-btn', test: 'posting-edit', icon: 'pen', 'aria-pressed': 'false', onclick: () => {
+      editing = !editing
+      ctx.schedule()
+    } })
+    const text = h('div', { class: 'pf-md rs-posting', test: 'posting' })
+    const input = recordField(ctx, { id, field: 'posting', label: 'The posting', quiet: true, long: true, test: 'posting-text' })
+    const none = emptyBox({ title: 'Keep the posting', text: 'It is taken down when the job is given away. Kept here, you can read before an interview what they asked for.', actions: [{ label: 'Paste it, or read a saved page', icon: 'plus', test: 'posting-first', run: () => keepPosting(ctx, at.id) }] })
+    const card = h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'rs-outs' }, again, edit), words, text, input.el)
+    let editing = false
+    let drawn = null
+    return { el: h('div', { class: 'pf-stack' }, card, none), paint() {
+      const posting = said('posting') || ''
+      const some = posting !== '' || editing
+      card.hidden = !some
+      none.hidden = some
+      for (const one of [again, edit]) one.hidden = ctx.frozen()
+      edit.setAttribute('aria-pressed', String(editing))
+      input.el.hidden = !editing
+      text.hidden = editing
+      input.paint()
+      const web = webOf(said('link'))
+      const key = JSON.stringify([posting, web, said('postingDay')])
+      if (key === drawn) return
+      drawn = key
+      fill(words, renderMarkdown((said('postingDay') ? 'As it was ' + dayWords(said('postingDay'), todayOf(ctx)) + '.' : 'As you kept it.') + (web ? ' [' + web.text.replace(/[[\]\\]/g, '') + '](' + web.link.replace(/\(/g, '%28').replace(/\)/g, '%29') + ')' : '')))
+      fill(text, renderMarkdown(posting, { headingBase: 2 }))
+    } }
+  }
+
+  // ---- the letter ----
+
+  function mountLetter() {
+    const like = button('Begin like another letter\u2026', { class: 'pf-btn', test: 'letter-other', icon: 'copy', onclick: () => chooseLetter(ctx, at.id) })
+    const none = emptyBox({ title: 'No cover letter yet', text: 'It takes the look of the resume that goes with it. Three or four short paragraphs are enough: why them, what you have done that they need, and what comes next.', actions: [{ label: 'Write one', icon: 'pen', test: 'letter-first', run: () => ctx.act('Begin letter', () => {
+      beginLetter(store, at.id)
+      text.paint()
+      card.hidden = false
+      text.input.focus()
+      text.input.setSelectionRange(text.input.value.length, text.input.value.length)
+    }) }] })
+    const to = recordField(ctx, { id, field: 'letterTo', label: 'To', long: true, placeholder: 'Name, company and address, one in each line. It may stay empty.', test: 'letter-to' })
+    const text = recordField(ctx, { id, field: 'letter', label: 'The letter', long: true, placeholder: 'Dear \u2026', test: 'letter-text' })
+    const close = recordField(ctx, { id, field: 'letterClose', label: 'It ends with', placeholder: 'Sincerely,', test: 'letter-close' })
+    const name = h('p', { class: 'rs-dim', test: 'letter-name' })
+    const card = h('section', { class: 'pf-card pf-stack' }, to.el, text.el, close.el, name)
+    return { el: h('div', { class: 'pf-stack' }, none, h('div', { class: 'pf-none-actions rs-start' }, like), card), paint() {
+      const some = !!said('letter') || !!said('letterTo') || document.activeElement === text.input
+      none.hidden = some || ctx.frozen()
+      card.hidden = !some
+      like.hidden = ctx.frozen() || hasLetter(store, rec()) || lettersBeside(store, at.id).length === 0
+      for (const one of [to, text, close]) one.paint()
+      const n = (said('letter') || '').split(/\s+/).filter(Boolean).length
+      name.textContent = 'Your name stands below it' + (personOf(store).name ? ': ' + personOf(store).name : '') + '. ' + count(n, 'word', 'words') + (n > 400 ? '. Most people stop reading before that many' : '') + '.'
+    } }
+  }
+
+  // ---- what happened ----
+
+  function mountHistory() {
+    const today = todayOf(ctx)
+    const add = button('New step', { class: 'pf-btn', test: 'step-new', icon: 'plus', onclick: () => newStep(ctx, at.id) })
+    const list = createList(ctx, {
+      test: 'steps',
+      read() {
+        const { ahead, done } = stepsOf(store, at.id)
+        const row = (step, open) => {
+          const day = store.value(step, 'day')
+          return { id: step.id, title: stepWord(store, step), line: store.value(step, 'text') || '', facts: [day ? dayWords(day, today) : ''], open: () => openStep(ctx, step.id), state: open && day && day <= today ? { word: day === today ? 'Today' : 'Late', tone: 'warn' } : null, ...(open ? { tick: { on: false, label: 'Done', run: () => ctx.act('Done', () => finishStep(store, step.id, true)) } } : {}) }
+        }
+        return { groups: [{ id: 'ahead', title: 'To come', rows: ahead.map((step) => row(step, true)) }, { id: 'done', title: 'So far', rows: done.map((step) => row(step, false)) }] }
+      },
+      empty: () => ({ title: 'Nothing happened yet', text: 'Calls, interviews, tasks and what you want to be reminded of.', actions: [{ label: 'New step', icon: 'plus', test: 'step-first', run: () => newStep(ctx, at.id) }] }),
+    })
+    return { el: h('div', { class: 'pf-stack' }, h('div', { class: 'pf-none-actions rs-start' }, add), list.el), paint() {
+      list.paint()
+      add.hidden = ctx.frozen() || list.rows().length === 0
+    } }
+  }
+
+  // ---- the papers ----
+
+  let which = null // 'resume' or 'letter', once somebody chose one: else it goes along with the tab
+  let asNow = false // they as they are now, although there is a copy of what was sent
+  function papers() {
+    const sent = sentOf(store, rec())
+    const from = sent && !asNow ? sent : papersNow(store, rec(), todayOf(ctx))
+    const usual = tabNow() === 'letter' && from.letter ? 'letter' : from.resume ? 'resume' : 'letter'
+    const what = which && from[which] ? which : usual
+    return { sent, from, what, content: from[what] }
+  }
+  const out = printer(ctx, () => (rec() ? papers().content : null))
+  const LABEL = { resume: 'resume', letter: 'cover letter' }
+
+  function mountPapers() {
+    const view = sheetView('papers')
+    const seg = (test, label, options) => {
+      const all = options.map(([value, words, run]) => ({ value, el: h('button', { type: 'button', class: 'pf-seg-btn', test: test + '-' + value, onclick: () => {
+        run()
+        ctx.schedule()
+      } }, words) }))
+      return { el: h('div', { class: 'pf-seg', role: 'group', 'aria-label': label, test }, all.map((one) => one.el)), paint: (now) => all.forEach((one) => one.el.setAttribute('aria-pressed', String(one.value === now))) }
+    }
+    const kinds = seg('papers-kind', 'Which paper', [['resume', 'Resume', () => (which = 'resume')], ['letter', 'Cover letter', () => (which = 'letter')]])
+    const when = seg('papers-when', 'Which copy', [['sent', 'As sent', () => (asNow = false)], ['now', 'As it is now', () => (asNow = true)]])
+    const company = () => said('company')
+    const save = button('Save as PDF', { class: 'pf-btn pf-primary', test: 'papers-pdf', icon: 'download', onclick: () => ctx.act('Save the PDF', () => {
+      const { what, content } = papers()
+      savePages(ctx, pagesOf(content), LABEL[what], fileName(store, company(), LABEL[what]))
+    }) })
+    const both = button('Both in one PDF', { class: 'pf-btn', test: 'papers-both', icon: 'download', onclick: () => ctx.act('Save the PDF', () => {
+      const { from } = papers()
+      const [letter, resume] = [pagesOf(from.letter), pagesOf(from.resume)]
+      savePages(ctx, { ...resume, pages: [...letter.pages, ...resume.pages] }, 'application', fileName(store, company(), 'application'))
+    }) })
+    const print = button('Print', { class: 'pf-btn', test: 'papers-print', icon: 'print', onclick: () => out.print() })
+    const text = textButton(ctx, 'papers-text', () => {
+      const { what, content } = papers()
+      return { ...(what === 'letter' ? { plain: letterText(content) } : { plain: textOf(content), md: textOf(content, true) }), name: fileName(store, company(), LABEL[what]) }
+    })
+    const about = h('p', { class: 'rs-dim', test: 'papers-about' })
+    const some = h('div', { class: 'pf-stack' }, h('div', { class: 'rs-outs' }, save, both, print, text, view.larger), h('div', { class: 'rs-outs' }, kinds.el, when.el), about, view.words, view.sheets)
+    const none = emptyBox({ title: 'Nothing to send yet', text: 'Choose a resume under \u201cThe job\u201d, or write a cover letter. The pages stand here as they will be printed.' })
+    return { el: h('div', { class: 'pf-stack rs-preview' }, some, none), paint() {
+      const { sent, from, what, content } = papers()
+      some.hidden = !content
+      none.hidden = !!content
+      if (!content) return
+      both.hidden = !(from.resume && from.letter && from.resume.paper === from.letter.paper)
+      kinds.el.hidden = !(from.resume && from.letter)
+      kinds.paint(what)
+      when.el.hidden = !sent
+      when.paint(asNow ? 'now' : 'sent')
+      const sheet = pagesOf(content)
+      about.textContent = sent && !asNow ? 'What you sent' + (sent.day ? ' ' + dayWords(sent.day, todayOf(ctx)) : '') + '. What you change now is not in it.' : what === 'letter' && sheet.over ? 'It is too long for one page. Say less, and they read more.' : ''
+      about.hidden = !about.textContent
+      view.paint(sheet)
+    } }
+  }
+
+  function next(one) {
+    const today = todayOf(ctx)
+    const state = stateOf(store, one)
+    const need = needOf(store, one, today)
+    if (need && need.what === 'due') {
+      const { step } = need
+      return { text: stepWord(store, step) + ', ' + dayWords(store.value(step, 'day'), today) + (store.value(step, 'text') ? ': ' + store.value(step, 'text').split('\n')[0] : '') + '.', tone: 'warn', actions: [{ label: 'Done', test: 'next-done', icon: 'check', run: () => ctx.act('Done', () => {
+        finishStep(store, step.id, true)
+        ctx.sayUndo('Done', 'step')
+      }) }, { label: 'Another day\u2026', test: 'next-later', quiet: true, run: () => openStep(ctx, step.id) }] }
+    }
+    if (state === 'saved') {
+      const letter = !hasLetter(store, one) && { label: 'Write a cover letter', test: 'next-letter', quiet: true, run: () => ctx.go('application/' + at.id + '/letter') }
+      if (!resumeFor(store, one)) return { text: store.list('resume').length ? 'Choose the resume that goes to them, or make one for this job.' : 'There is no resume yet that could go to them.', tone: 'info', actions: [{ label: 'Make one for this job', test: 'next-resume', icon: 'plus', run: () => newResume(ctx, { application: at.id }) }, { label: 'I applied without one\u2026', test: 'next-applied', quiet: true, run: () => openApplied(ctx, at.id) }] }
+      return { text: 'Not sent yet. Save the PDF, send it to them, and say so here: a copy is kept.', tone: 'info', actions: [{ label: 'I applied\u2026', test: 'next-applied', icon: 'check', run: () => openApplied(ctx, at.id) }, letter].filter(Boolean) }
+    }
+    if (state === 'offer') return { text: 'They made you an offer.', tone: 'good', actions: [{ label: 'I accept', test: 'next-accept', icon: 'check', run: () => change('accepted') }, { label: 'I decline', test: 'next-decline', quiet: true, run: () => change('withdrawn') }] }
+    if (need) return { text: 'No word for ' + need.days + ' days.', tone: 'warn', actions: [{ label: 'Plan to ask\u2026', test: 'next-ask', icon: 'calendar', run: () => newStep(ctx, at.id, 'followup') }, { label: 'They said no', test: 'next-no', quiet: true, run: () => change('rejected') }] }
+    const [step] = stepsOf(store, one.id).ahead
+    return step ? { text: 'Next: ' + stepWord(store, step).toLowerCase() + ', ' + dayWords(store.value(step, 'day'), today) + '.', tone: 'plain', actions: [] } : null
+  }
+
+  const page = recordPage(ctx, at, {
+    test: 'application-page', what: 'application', name: 'company',
+    up: () => ({ label: 'Applications', path: 'applications' }),
+    mark: (one) => ({ text: initials(store.value(one, 'company')), colour: 2 }),
+    state: (one) => STATES[stateOf(store, one)],
+    facts(one) {
+      const day = dayApplied(store, one)
+      return [{ icon: 'folder', text: store.value(one, 'role') }, { icon: 'calendar', text: day ? 'Applied ' + dayWords(day, todayOf(ctx)) : '' }, { icon: 'file', text: resumeFor(store, one) ? store.value(resumeFor(store, one), 'name') : '' }].filter((fact) => fact.text)
+    },
+    next,
+    tabs: [
+      { id: 'job', label: 'The job', state: () => null, mount: mountJob },
+      { id: 'posting', label: 'Posting', state: (one) => (store.value(one, 'posting') ? { word: 'Kept', tone: 'plain' } : null), mount: mountPosting },
+      { id: 'letter', label: 'Cover letter', state: (one) => (hasLetter(store, one) ? { word: 'Written', tone: 'plain' } : null), mount: mountLetter },
+      { id: 'history', label: 'History', state: (one) => ({ word: String(store.children(one.id, 'step').length), tone: 'plain' }), mount: mountHistory },
+      { id: 'papers', label: 'What you send', aside: true, state: (one) => (sentOf(store, one) ? { word: 'Sent', tone: 'good' } : null), mount: mountPapers },
+    ],
+    first: () => 'job',
+    menu(one) {
+      const { resume, letter } = papersNow(store, one, todayOf(ctx))
+      return [sentOf(store, one) && (resume || letter) && { label: 'I sent the new version', icon: 'repeat', test: 'application-resent', run: () => ctx.act('Applied', () => {
+        markApplied(store, at.id, { day: todayOf(ctx) })
+        ctx.sayUndo('The copy is the one of today', 'application')
+      }) }, ...applicationMenu(ctx, one)]
+    },
+  })
+  return { ...page, leave() {
+    out.leave()
+    page.leave()
+  } }
+}

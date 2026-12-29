@@ -61,7 +61,7 @@ t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, rea
   set(store, 'd_h1', { own: true })
   t.eq(content().sections[1].entries[0].details.map((one) => one.label), ['Tools'], 'also when it becomes so later')
   t.ok(!/142,000|leap second|Dana/.test(textOf(content()) + textOf(content(), true) + words(layOut(content())) + pdfOf(layOut(content()), { title: '', author: '', at: '2026-12-29T00:00:00.000Z' })), 'and it is in no text, page or PDF')
-  t.eq(fileName(store, store.get('r_back')), 'Robin Sample, resume, Bluelamp Data', 'the name of its file')
+  t.eq([fileName(store), fileName(store, 'Bluelamp Data'), fileName(store, 'Bluelamp Data', 'cover letter')], ['Robin Sample, resume', 'Robin Sample, resume, Bluelamp Data', 'Robin Sample, cover letter, Bluelamp Data'], 'the name of its file')
   set(store, 'r_back', { headline: 'Backend engineer', noPlaces: true, dates: 'year' })
   t.eq([content().headline, content().sections[1].entries[0].place, content().sections[1].entries[1].when], ['Backend engineer', '', '2017 \u2013 2021'], 'its own headline, no places, only years')
   set(store, 'e_mill', { end: '2021-02-26' })
@@ -110,7 +110,7 @@ t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, rea
   t.eq(addSkills(store, 'Rust, go; Rust\nLua', 'Languages').map((id) => store.get(id).name), ['Rust', 'Lua'], 'skills at once, none twice')
   t.eq(groupsOf(store).map((one) => one.name + ' ' + one.skills.length), ['Languages 6', 'Tools 4', 'Spoken 1'], 'skills by their groups')
   const like = addResume(store, { from: 'r_lead', name: 'Like it' })
-  t.eq([store.get(like).points, store.value(store.get(like), 'template'), store.value(store.get(like), 'company')], [store.get('r_lead').points, 'classic', store.value(store.get('r_lead'), 'company')], 'a resume like another')
+  t.eq([store.get(like).points, store.value(store.get(like), 'template')], [store.get('r_lead').points, 'classic'], 'a resume like another')
   const all = store.get(addResume(store, { name: 'All' }))
   t.eq([all.entries.length, all.points.length, store.value(all, 'details').length], [entriesOf(store).length, store.list('point').length, 0], 'a new one begins with everything but the details')
 }

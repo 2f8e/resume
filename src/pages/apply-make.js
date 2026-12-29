@@ -1,0 +1,182 @@
+// The windows for applications: a new one, the posting, what was sent, and the steps of its history.
+import { addApplication, addStep, letterLike, markApplied } from '../parts/apply-actions.js'
+import { dayApplied, hasLetter, isClosed, needOf, papersNow, PLANNED, resumeFor, stateOf, STATES, STEPS, stepsOf, stepWord, titleOfApplication } from '../parts/apply-read.js'
+import { readPosting } from '../parts/posting.js'
+import { button, h } from '../shell/dom.js'
+import { filePick, readFileText } from '../shell/filesheets.js'
+import { openFields, openForm } from '../shell/forms.js'
+import { initials } from '../shell/pieces.js'
+import { choiceField, count, dayField, dayWords, todayOf } from './common.js'
+
+/** What an application needs today, as a mark. It is short, because it stands beside the name on a phone; its page says more. */
+export function needMark(ctx, app) {
+  const { store } = ctx
+  const need = needOf(store, app, todayOf(ctx))
+  if (!need) return null
+  return { word: need.what === 'due' ? stepWord(store, need.step) : 'No word yet', tone: 'warn' }
+}
+/** An application as a row, on whichever page it stands. */
+export function applicationRow(ctx, app) {
+  const { store } = ctx
+  const day = dayApplied(store, app)
+  return { id: app.id, title: store.value(app, 'company'), line: store.value(app, 'role') || '', mark: { text: initials(store.value(app, 'company')), colour: 2 }, path: 'application/' + app.id, facts: [day ? dayWords(day, todayOf(ctx)) : ''].filter(Boolean), state: needMark(ctx, app) || STATES[stateOf(store, app)], done: isClosed(store, app) }
+}
+
+const ADDRESS = /^https?:\/\/\S+$/i
+/**
+ * Where a posting is pasted, or read from the page somebody saved. `found(what)` is told what the page says besides:
+ * { role, company, place, pay, link }. → { el, value(), focus() }
+ */
+function postingBox(ctx, test, found) {
+  const say = h('p', { class: 'pf-field-say', test: test + '-say', 'aria-live': 'polite', hidden: true })
+  const tell = (words) => {
+    say.textContent = words
+    say.hidden = !words
+  }
+  const area = h('textarea', { class: 'pf-input rs-posting-in', test, rows: '6', placeholder: 'On the page of the job: select the posting, copy it, and paste it here', 'aria-label': 'The posting', onpaste: (event) => {
+    const data = event.clipboardData
+    const [html, plain] = [data.getData('text/html'), data.getData('text/plain')]
+    if (ADDRESS.test(plain.trim())) {
+      event.preventDefault()
+      found({ link: plain.trim() })
+      return tell('The address is kept. A page in a file cannot fetch another page, so copy the words of the posting too.')
+    }
+    if (!html) return
+    event.preventDefault()
+    take(readPosting(html), plain)
+  } })
+  function take(got, instead) {
+    const text = got.text || instead || ''
+    if (!text.trim()) return tell('There are no words of a posting in it.')
+    area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end')
+    found(got)
+    const also = [got.role && 'role', got.company && 'company', got.place && 'place', got.pay && 'pay', got.link && 'address'].filter(Boolean)
+    tell(count(text.split(/\s+/).length, 'word', 'words') + ' kept' + (also.length ? ', and from the page: ' + also.join(', ') : '') + '.')
+  }
+  const pick = filePick('Choose the page you saved', { test: test + '-file', accept: '.html,.htm,.mhtml,.mht,.txt,.md', icon: 'file', quiet: true, onFile: (file) => ctx.act('Read the page', async () => {
+    const got = readPosting(await readFileText(file))
+    area.select() // a page takes the place of what was there
+    take(got)
+  }) })
+  return { el: h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'The posting'), area, say, h('div', { class: 'rs-posting-or' }, pick, h('span', { class: 'rs-dim' }, 'Saved with Ctrl+S. Many pages fill in the rest, too.'))), value: () => area.value.trim() || null, focus: () => area.focus() }
+}
+
+/** `resume`: the one that goes with it. */
+export function newApplication(ctx, { resume } = {}) {
+  const { store } = ctx
+  const label = (rec) => ({ id: rec.id, label: store.value(rec, 'name') })
+  const resumes = () => store.list('resume').filter((rec) => store.value(rec, 'archived') !== true)
+  const given = resume ? store.get(resume) : resumes().length === 1 ? resumes()[0] : null
+  // what the page says goes into the fields that are still empty, as if it had been typed
+  const box = postingBox(ctx, 'add-application-posting', (got) => {
+    for (const field of ['company', 'role', 'link', 'place', 'pay']) {
+      const input = box.el.closest('form').querySelector('[data-test="add-application-' + field + '"]')
+      if (!got[field] || input.value.trim()) continue
+      input.value = got[field]
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+  })
+  openForm(ctx, {
+    test: 'add-application', title: 'New application', submit: 'Add', size: 'wide',
+    fields: [
+      { id: 'posting', kind: 'own', el: box.el },
+      { id: 'company', label: 'Company', required: 'Which company is it?' },
+      { id: 'role', label: 'Role' },
+      { id: 'link', label: 'Address of the posting', placeholder: 'example.com/jobs/12' },
+      ...(resumes().length ? [{ id: 'resume', label: 'Resume', kind: 'pick', value: given ? label(given) : null, none: 'Decide later', options: () => resumes().map(label), placeholder: 'Decide later' }] : []),
+      { id: 'place', label: 'Place', more: true, placeholder: 'Town, or Remote' },
+      { id: 'pay', label: 'Pay', more: true },
+      { id: 'source', label: 'Where you found it', more: true, placeholder: 'LinkedIn, a friend, \u2026' },
+    ],
+    told({ company }) {
+      const same = company ? store.list('application').filter((app) => store.value(app, 'company').toLowerCase() === company.toLowerCase()) : []
+      return same.length ? 'You have ' + count(same.length, 'application', 'applications') + ' there already: ' + same.map((app) => [store.value(app, 'role'), STATES[stateOf(store, app)].word.toLowerCase()].filter(Boolean).join(', ')).join('; ') : ''
+    },
+    run({ resume: chosen, ...fields }) {
+      const posting = box.value()
+      return 'application/' + addApplication(store, { ...fields, posting, postingDay: posting ? todayOf(ctx) : null, resume: chosen ? chosen.id : null })
+    },
+  })
+}
+
+/** The posting of an application that is there. */
+export function keepPosting(ctx, id) {
+  const { store } = ctx
+  const had = store.value(store.get(id), 'posting')
+  let more = {}
+  const box = postingBox(ctx, 'keep-posting-text', (got) => (more = got))
+  openForm(ctx, {
+    test: 'keep-posting', title: 'Keep the posting', submit: 'Keep it', size: 'wide',
+    intro: had ? 'It takes the place of the one you have.' : 'Postings are taken down when the job is given away. Kept here, you can read before an interview what they asked for.',
+    fields: [{ id: 'posting', kind: 'own', el: box.el }],
+    run() {
+      const posting = box.value()
+      if (!posting) throw new Error('there is no posting in it yet.')
+      const app = store.get(id)
+      const rest = Object.fromEntries(['role', 'link', 'place', 'pay'].filter((field) => more[field] && !store.value(app, field)).map((field) => [field, more[field]]))
+      store.tx('Keep the posting', (t) => t.update(id, { ...rest, posting, postingDay: todayOf(ctx) }))
+    },
+  })
+}
+
+export function openApplied(ctx, id) {
+  const { store } = ctx
+  const papers = papersNow(store, store.get(id), todayOf(ctx))
+  const what = [papers.resume && 'the resume', papers.letter && 'the cover letter'].filter(Boolean).join(' and ')
+  openForm(ctx, {
+    test: 'applied', title: 'You applied', submit: 'Applied',
+    intro: what ? 'A copy of ' + what + ' is kept as it is now, so you can see later what they have.' : 'There is no resume with this application, so no copy of one is kept.',
+    fields: [
+      { id: 'day', label: 'When', kind: 'smart', value: todayOf(ctx), required: 'Say on which day.', ...dayField(ctx) },
+      { id: 'followUp', label: 'Remind you to ask how it stands', kind: 'choice', value: '7', options: [{ id: '7', label: 'After a week' }, { id: '14', label: 'After two weeks' }, { id: '0', label: 'No' }] },
+    ],
+    run: ({ day, followUp }) => void markApplied(store, id, { day, followUp: Number(followUp) }),
+  })
+}
+
+export function newStep(ctx, id, kind = 'interview') {
+  const { store } = ctx
+  const today = todayOf(ctx)
+  openForm(ctx, {
+    test: 'add-step', title: 'What happened, or is to come?', submit: 'Add', intro: titleOfApplication(store, store.get(id)),
+    fields: [
+      { id: 'kind', label: 'What', kind: 'choice', value: kind, options: PLANNED.map((one) => ({ id: one, label: STEPS[one] })) },
+      { id: 'day', label: 'When', kind: 'smart', value: today, required: 'Say on which day.', ...dayField(ctx, true) },
+      { id: 'text', label: 'About it', kind: 'long', placeholder: '10:00 with Dana, by video' },
+    ],
+    told: ({ day }) => (day && day > today ? 'You are reminded on that day.' : ''),
+    run: (values) => void addStep(store, id, values, today),
+  })
+}
+export function openStep(ctx, id) {
+  const { store } = ctx
+  const kind = store.value(store.get(id), 'kind')
+  openFields(ctx, id, {
+    test: 'edit-step', title: stepWord(store, store.get(id)),
+    fields: [
+      ...(PLANNED.includes(kind) ? [choiceField(ctx, { id: () => id, field: 'kind', label: 'What', options: PLANNED.map((one) => [one, STEPS[one]]), test: 'edit-step-kind' })] : []),
+      { field: 'day', label: 'When', keep: true, test: 'edit-step-day', ...dayField(ctx, true) },
+      { field: 'text', label: 'About it', long: true, test: 'edit-step-text' },
+    ],
+    remove() {
+      store.tx('Delete step', (t) => t.remove(id))
+      ctx.sayUndo('Deleted', 'step')
+    },
+  })
+}
+
+/** The other applications that have a letter. */
+export const lettersBeside = (store, id) => store.list('application').filter((app) => app.id !== id && hasLetter(store, app))
+/** Begin the letter of an application like that of another one. */
+export function chooseLetter(ctx, id) {
+  const { store } = ctx
+  const others = lettersBeside(store, id)
+  openForm(ctx, {
+    test: 'letter-like', title: 'Begin like another letter', submit: 'Take it over', intro: 'Where it names the other company or role, this one stands instead.',
+    fields: [{ id: 'from', label: 'The letter to', kind: 'pick', required: 'Choose a letter.', options: () => others.map((app) => ({ id: app.id, label: titleOfApplication(store, app) })) }],
+    run({ from }) {
+      const changed = letterLike(store, id, from.id)
+      ctx.sayUndo(changed ? 'Taken over, with this company in it. Read it once more' : 'Taken over', 'letter')
+    },
+  })
+}

@@ -26,14 +26,16 @@ const DATES = {
   certificate: { start: 'Given', end: 'Valid until' }, award: { start: 'When' }, publication: { start: 'When' },
 }
 export const datesOf = (kind) => DATES[kind]
+/** The same for a day that may be to come: 'tomorrow'. */
+export const dayWords = (day, today) => (day === dayPlus(today, 1) ? 'tomorrow' : beenWords(day, today))
 /** A field for a month, a year or a day, typed or chosen; with `now` it also takes "now". `near()`: where an empty calendar opens. */
 export const whenField = (ctx, { now = false, near } = {}) => ({ placeholder: 'Mar 2021', read: (text) => readWhen(text, { now }), show: (value) => (value === 'now' ? 'now' : showWhen(value, 'day')), pick: monthPick(ctx, { first: firstWeekday, near }) })
-/** A field for a day, as 2027-01-08. */
-export const dayField = (ctx) => ({
+/** A field for a day, as 2027-01-08. `ahead`: one that is mostly still to come. */
+export const dayField = (ctx, ahead = false) => ({
   placeholder: '2027-01-08',
   read: (text) => (/^\d{4}-\d\d-\d\d$/.test(text.trim()) && dayPlus(text.trim(), 0) === text.trim() ? { value: text.trim() } : { problem: 'Not a day. Try \u201c2027-01-08\u201d.' }),
   show: (day) => day,
-  pick: dayPick(ctx, { first: firstWeekday, quick: [{ label: 'Today', days: 0 }, { label: 'Yesterday', days: -1 }] }),
+  pick: dayPick(ctx, { first: firstWeekday, quick: ahead ? [{ label: 'Tomorrow', days: 1 }, { label: 'In a week', days: 7 }] : [{ label: 'Today', days: 0 }, { label: 'Yesterday', days: -1 }] }),
 })
 
 /** One of a few for a field of a record, all in sight, changed at once. `options`: [[id, label]] → { el, paint() } */

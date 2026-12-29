@@ -1,4 +1,6 @@
 // What Resume adds to the command-line tool (docs/PARTS.md).
+import { addApplication } from '../parts/apply-actions.js'
+import { dayApplied, hasLetter, letterContent, papersNow, resumeFor, sentOf, stateOf, STATES, titleOfApplication } from '../parts/apply-read.js'
 import { change, context, fail, oneLine, openWorkspace, usageError } from '../cli/files.js'
 import { titleOf } from '../core/format.js'
 import { add, addPoints } from '../parts/resume-actions.js'
@@ -6,6 +8,7 @@ import { isBackwards, readWhen } from '../parts/resume-dates.js'
 import { layOut } from '../parts/resume-layout.js'
 import { pdfOf } from '../parts/pdf.js'
 import { contentOf, detailsOf, entriesOf, fileName, groupsOf, isOn, KIND, personOf, pointsOf, reachOf, skillWords, textOf, titleOfEntry, webOf, whenOf } from '../parts/resume-read.js'
+import { readPosting } from '../parts/posting.js'
 import { KINDS } from '../parts/resume.js'
 
 const same = (a, b) => oneLine(a || '').toLowerCase() === oneLine(b || '').toLowerCase()
@@ -25,6 +28,13 @@ function entryCalled(store, name) {
   if (found) return found
   throw fail('E_NOT_FOUND', 'nothing is called ' + JSON.stringify(oneLine(name)) + ': give the company, the title, or both as "Engineer, Example Shop"')
 }
+/** The application with that id, or to that company; the last one made when there are several. */
+function applicationCalled(store, name) {
+  const all = store.list('application').slice().reverse()
+  const found = all.find((rec) => rec.id === name) || all.find((rec) => same(titleOfApplication(store, rec), name)) || all.find((rec) => same(store.value(rec, 'company'), name))
+  if (found) return found
+  throw fail('E_NOT_FOUND', 'there is no application to ' + JSON.stringify(oneLine(name)))
+}
 const when = (text, option, now) => {
   if (text === undefined) return undefined
   const got = readWhen(text, { now })
@@ -36,8 +46,8 @@ function cmdResumes({ file }, io) {
   const ctx = context(io)
   const { store } = openWorkspace(file, ctx)
   const lines = store.list('resume').map((rec) => {
-    const forWhom = [store.value(rec, 'role'), store.value(rec, 'company')].filter(Boolean).join(', ')
-    return [rec.id, oneLine(store.value(rec, 'name')), oneLine(forWhom), store.value(rec, 'sent') ? 'sent ' + store.value(rec, 'sent') : '', store.value(rec, 'archived') === true ? 'archived' : ''].join('\t').trimEnd()
+    const to = store.list('application').filter((app) => store.value(app, 'resume') === rec.id).map((app) => store.value(app, 'company'))
+    return [rec.id, oneLine(store.value(rec, 'name')), oneLine(to.join(', ')), store.value(rec, 'archived') === true ? 'archived' : ''].join('\t').trimEnd()
   })
   if (lines.length) ctx.out(lines.join('\n'))
   return { code: 0 }
@@ -77,16 +87,51 @@ function cmdDetail({ file, entry, label, value, own = false }, io) {
     return { lines: ['added "' + words + '" to "' + oneLine(titleOfEntry(store, into)) + '"' + (own ? ', only for yourself' : '')], ids: [id] }
   })
 }
-function cmdPdf({ file, resume, out, force = false }, io) {
+function cmdApplications({ file }, io) {
   const ctx = context(io)
   const { store } = openWorkspace(file, ctx)
-  const rec = resumeCalled(store, resume)
-  const sheet = layOut(contentOf(store, rec))
-  if (sheet.pages.some((page) => page.foreign)) throw fail('E_UNSUPPORTED', 'this resume has letters that the fonts of a small PDF lack. Open it in a browser and use "Save as PDF": the page goes in as a picture there')
-  const to = out === undefined ? oneLine(fileName(store, rec)).replace(/[\\/:*?"<>|]+/g, ' ') + '.pdf' : out
+  const lines = store.list('application').map((rec) => {
+    const resume = resumeFor(store, rec)
+    return [rec.id, oneLine(titleOfApplication(store, rec)), STATES[stateOf(store, rec)].word + (dayApplied(store, rec) ? ' ' + dayApplied(store, rec) : ''), resume ? oneLine(store.value(resume, 'name')) : ''].join('\t').trimEnd()
+  })
+  if (lines.length) ctx.out(lines.join('\n'))
+  return { code: 0 }
+}
+function cmdApplication({ file, company, role, link, resume, posting }, io) {
+  const got = posting === undefined ? {} : readPosting(posting === '-' ? context(io).stdin() : context(io).read(posting))
+  if (posting !== undefined && !got.text) throw usageError('application: there are no words of a posting in ' + posting)
+  const name = oneLine(company || got.company || '')
+  if (name === '') throw usageError('application: say which company it is' + (posting === undefined ? '' : ', the posting does not'))
+  return change({ file }, io, (store) => {
+    const fields = { company: name, role: oneLine(role || got.role || ''), link: oneLine(link || got.link || ''), place: got.place, pay: got.pay, posting: got.text, postingDay: got.text ? new Date(context(io).now()).toISOString().slice(0, 10) : null, resume: resume === undefined ? null : resumeCalled(store, resume).id }
+    const id = addApplication(store, fields)
+    return { lines: ['added the application to "' + oneLine(titleOfApplication(store, store.get(id))) + '"' + (got.text ? ', with its posting' : '')], ids: [id] }
+  })
+}
+/** What is to be written: a resume; or for an application the one that was sent, else the one that goes with it; or its letter. */
+function paperOf(store, { resume, to, letter }, today) {
+  if (to === undefined) {
+    if (letter) throw usageError('--letter belongs to an application: say which with --for')
+    return { content: contentOf(store, resumeCalled(store, resume)), name: fileName(store) }
+  }
+  const app = applicationCalled(store, to)
+  const company = store.value(app, 'company')
+  const what = letter ? 'letter' : 'resume'
+  if (resume !== undefined && !letter) return { content: contentOf(store, resumeCalled(store, resume)), name: fileName(store, company) }
+  const content = (sentOf(store, app) || {})[what] || (letter ? hasLetter(store, app) && letterContent(store, app, today) : papersNow(store, app, today).resume)
+  if (!content) throw fail('E_NOT_FOUND', 'there is no ' + (letter ? 'cover letter' : 'resume') + ' for ' + JSON.stringify(oneLine(company)))
+  return { content, name: fileName(store, company, letter ? 'cover letter' : 'resume') }
+}
+function cmdPdf({ file, resume, to: whom, letter = false, out, force = false }, io) {
+  const ctx = context(io)
+  const { store } = openWorkspace(file, ctx)
+  const { content, name: called } = paperOf(store, { resume, to: whom, letter }, new Date(ctx.now()).toISOString().slice(0, 10))
+  const sheet = layOut(content)
+  if (sheet.pages.some((page) => page.foreign)) throw fail('E_UNSUPPORTED', 'this has letters that the fonts of a small PDF lack. Open it in a browser and use "Save as PDF": the page goes in as a picture there')
+  const to = out === undefined ? oneLine(called).replace(/[\\/:*?"<>|]+/g, ' ') + '.pdf' : out
   if (!force && ctx.exists(to)) throw fail('E_EXISTS', to + ' is there already: --force replaces it')
   const { name } = personOf(store)
-  ctx.write(to, pdfOf(sheet, { title: [name, 'resume'].filter(Boolean).join(', '), author: name, at: new Date(ctx.now()).toISOString() }))
+  ctx.write(to, pdfOf(sheet, { title: [name, letter ? 'cover letter' : 'resume'].filter(Boolean).join(', '), author: name, at: new Date(ctx.now()).toISOString() }))
   ctx.out('wrote ' + to + ': ' + sheet.pages.length + (sheet.pages.length === 1 ? ' page' : ' pages') + (sheet.over ? ', more than were asked for' : ''))
   return { code: 0 }
 }
@@ -95,7 +140,9 @@ function cmdPdf({ file, resume, out, force = false }, io) {
 export const COMMANDS = {
   resumes: { usage: 'resumes <file>', args: 1, run: (a, io) => cmdResumes({ file: a._[0] }, io) },
   show: { usage: 'show <file> [--resume <name>]', args: 1, values: ['resume'], run: (a, io) => cmdShow({ file: a._[0], resume: a.resume }, io) },
-  pdf: { usage: 'pdf <file> [--resume <name>] [--out <pdf>] [--force]', args: 1, values: ['resume', 'out'], flags: ['force'], alias: { '-o': 'out' }, run: (a, io) => cmdPdf({ file: a._[0], resume: a.resume, out: a.out, force: a.force }, io) },
+  applications: { usage: 'applications <file>', args: 1, run: (a, io) => cmdApplications({ file: a._[0] }, io) },
+  application: { usage: 'application <file> [company] [--role <role>] [--link <address>] [--resume <name>] [--posting <page>]', args: [1, 2], values: ['role', 'link', 'resume', 'posting'], run: (a, io) => cmdApplication({ file: a._[0], company: a._[1], role: a.role, link: a.link, resume: a.resume, posting: a.posting }, io) },
+  pdf: { usage: 'pdf <file> [--resume <name>] [--for <company>] [--letter] [--out <pdf>] [--force]', args: 1, values: ['resume', 'for', 'out'], flags: ['letter', 'force'], alias: { '-o': 'out' }, run: (a, io) => cmdPdf({ file: a._[0], resume: a.resume, to: a.for, letter: a.letter, out: a.out, force: a.force }, io) },
   job: { usage: 'job <file> <title> [--at <company>] [--from <month>] [--to <month>] [--place <place>] [--kind <kind>]', args: 2, values: ['at', 'from', 'to', 'place', 'kind'], run: (a, io) => cmdJob({ file: a._[0], title: a._[1], at: a.at, from: a.from, to: a.to, place: a.place, kind: a.kind }, io) },
   point: { usage: 'point <file> <job> <text>', args: 3, run: (a, io) => cmdPoint({ file: a._[0], entry: a._[1], text: a._[2] }, io) },
   detail: { usage: 'detail <file> <job> <label> <text> [--own]', args: 4, flags: ['own'], run: (a, io) => cmdDetail({ file: a._[0], entry: a._[1], label: a._[2], value: a._[3], own: a.own }, io) },
@@ -104,11 +151,18 @@ export const COMMANDS = {
 /** Their part of the text of `help`. */
 export const HELP = `Resumes
   resumes <file>
-        the resumes, each with its id, its name and what it is for
+        the resumes, each with its id, its name and the companies it is for
   show <file> [--resume <name>]
-        everything that could stand on a resume, or what stands on one
-  pdf <file> [--resume <name>] [--out <pdf>] [--force]
-        write a resume as a PDF
+        everything that could stand on a resume, or what stands on one. Neither names a company
+        somebody applied to
+  pdf <file> [--resume <name>] [--for <company>] [--letter] [--out <pdf>] [--force]
+        write a resume as a PDF. --for takes what was sent to that company, or what is to be;
+        --letter its cover letter
+  applications <file>
+        the applications, each with its id, how it stands and its resume
+  application <file> [company] [--role <role>] [--link <address>] [--resume <name>] [--posting <page>]
+        a new application. --posting keeps the job posting: a page that was saved, a text, or - for
+        what comes in, as from curl. What the page says of the company and the role is taken over
   job <file> <title> [--at <company>] [--from <month>] [--to <month>] [--place <place>] [--kind <kind>]
         a new job. A month is 2021-03, 2021 or 2021-03-14, and --to can
         be now. The kind is
@@ -123,7 +177,7 @@ export const HELP = `Resumes
 /** The operations `apply` takes, as examples with this app's own types, for `help`. */
 export const EXAMPLE = '{"op":"create","type":"point","fields":{"entry":"<entry id>","text":"..."},"id":"<optional id>"}'
 
-/** What `export --md` and `show` print: all of it but what is only for the person. A note and an "only for me" detail are not in it. */
+/** What `export --md` and `show` print: all of it but what is only for the person. Notes, "only for me" details and applications are not in it. */
 export function outline(store) {
   const { name, headline } = personOf(store)
   const lines = ['# ' + oneLine(name || titleOf(store.data()))]

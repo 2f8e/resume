@@ -31,12 +31,25 @@ export const SAMPLE = [
   ...[['pg', 'PostgreSQL'], ['kafka', 'Kafka'], ['tf', 'Terraform'], ['docker', 'Docker']].map(([id, name]) => make('skill', 'b_' + id, { name, group: 'Tools' })),
   make('skill', 'b_es', { name: 'Spanish', group: 'Spoken', level: 'fluent' }),
   make('resume', 'r_back', {
-    name: 'Backend jobs', role: 'Backend engineer', company: 'Bluelamp Data', summary: 's_back', template: 'modern', accent: 'navy', grows: true, contacts: ['k_mail', 'k_phone', 'k_place', 'k_git'], entries: ['e_harbor', 'e_mill', 'e_tide', 'e_school', 'e_tern'],
+    name: 'Backend jobs', summary: 's_back', template: 'modern', accent: 'navy', grows: true, contacts: ['k_mail', 'k_phone', 'k_place', 'k_git'], entries: ['e_harbor', 'e_mill', 'e_tide', 'e_school', 'e_tern'],
     points: ['p_harbor1', 'p_harbor2', 'p_harbor4', 'p_mill1', 'p_mill2', 'p_tide1', 'p_tern1'], details: ['d_h2', 'd_m1'], skills: ['b_go', 'b_python', 'b_sql', 'b_pg', 'b_kafka', 'b_tf', 'b_docker'],
   }),
   make('resume', 'r_lead', {
     name: 'A resume with a name that is long enough to need more room than a small screen has', summary: 's_lead', template: 'classic', fit: 'one', contacts: ['k_mail', 'k_phone'], entries: ['e_harbor', 'e_mill', 'e_school'], points: ['p_harbor2', 'p_harbor3', 'p_mill3'], details: ['d_h1'], skills: ['b_go', 'b_sql', 'b_es'],
   }),
+  make('application', 'a_blue', {
+    company: 'Bluelamp Data', role: 'Backend engineer', state: 'interview', resume: 'r_back', link: 'https://jobs.example.com/bluelamp/17', place: 'Remote', pay: '150,000 \u2013 175,000 USD a year', source: 'A friend', contact: 'Imani Fields, recruiter', reach: 'imani@bluelamp.example.com', postingDay: '2026-12-02', note: 'They want somebody who has moved a database before. Ask about on-call.',
+    posting: '## Backend engineer\n\nBluelamp measures the light of **four thousand** streets, and tells cities which lamp is about to fail.\n\n**What you will do**\n\n- Own the service that takes in the readings\n- Move it from one database to several\n- Share on-call with five others\n\n**What you bring**\n\n- Go or a language like it\n- PostgreSQL, and a story about it\n\nWe answer everybody within two weeks.',
+    letterTo: 'Imani Fields\nBluelamp Data', letter: 'Dear Imani Fields,\n\nYour posting asks for a story about PostgreSQL. Mine is about moving a company from one large database to one for each region, with a team of six and without a minute of downtime.\n\nToday I own a service in Go that answers in 110 milliseconds what used to take 900. The readings of four thousand streets sound like the same kind of problem, and I would like to work on it with you.\n\nI am glad to tell you more in a call.',
+  }),
+  make('step', 'h_1', { application: 'a_blue', kind: 'applied', day: '2026-12-04' }),
+  make('step', 'h_2', { application: 'a_blue', kind: 'call', day: '2026-12-11', text: 'Imani called. They like the regions story.' }),
+  make('step', 'h_3', { application: 'a_blue', kind: 'interview', day: '2027-01-08', text: '10:00 by video, with the head of the team', open: true }),
+  make('application', 'a_kite', { company: 'Kite & Anchor Insurance of the Northern Coast', role: 'Engineering lead', state: 'applied', resume: 'r_lead' }),
+  make('step', 'h_4', { application: 'a_kite', kind: 'applied', day: '2026-12-01' }),
+  make('application', 'a_fern', { company: 'Fernhill Library', role: 'Developer' }),
+  make('application', 'a_olive', { company: 'Olive Street Bank', role: 'Senior engineer', state: 'rejected', resume: 'r_back' }),
+  make('step', 'h_5', { application: 'a_olive', kind: 'rejected', day: '2026-11-20', text: 'They took somebody from inside.' }),
 ]
 
 /** Callbacks under an "on…" key in src/pages that are parameters: each was read and is a function (tests/lib/source-audit.mjs). */

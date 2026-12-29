@@ -9,7 +9,7 @@ export const APP = Object.freeze({
   file: 'resume', // the name of a new file, and of the file in a release, without .html
   repo: '2f8e/resume', // where its releases are (AGENTS.md, "A release")
   place: 'page', // "does not show on a page"
-  holder: 'entry', // "has lost the entry it belongs to"
+  holder: 'record', // "has lost the record it belongs to": a job, or an application
   // Said after "Download a copy", which holds everything.
   copyNote: 'It holds everything, your private notes too. For somebody else, open a resume and use \u201cSave as PDF\u201d.',
   // The note at the top of every file, for whoever opens it as text (src/core/guide.js puts it together).
@@ -25,10 +25,14 @@ export const APP = Object.freeze({
   {"id":"b_go","type":"skill","name":"Go","group":"Languages","level":"daily"}
   {"id":"r_acme","type":"resume","name":"Acme","template":"modern","entries":["e_shop"],"points":["p_fast"]}
   The record "ws" has the person's name in "fullName", and "headline", which stands below it.
+  {"id":"a_acme","type":"application","company":"Acme","role":"Engineer","state":"applied","resume":"r_acme"}
+  {"id":"h_call","type":"step","application":"a_acme","kind":"interview","day":"2027-01-08","open":true}
   The kind of an entry is job, education, project, certificate, award, publication, volunteer or other.
   start and end are "2021", "2021-03" or "2021-03-14"; end can be "now".
   A resume shows only what its lists name: entries, points, details, skills, contacts, and one summary.
-  A detail with "own":true and the note of an entry are never on a resume.
+  A detail with "own":true, a note and an application are never on a resume.
+  state: saved, applied, interview, offer, accepted, rejected, withdrawn. A step with "open" is still to come.
+  "letter" is the cover letter, "posting" the job posting, "sent" a copy of what went out: do not change that one.
   template: classic, modern, compact, side, dates. accent: ink, navy, blue, teal, green, plum, red, brown.`,
     others: '',
     tool: `

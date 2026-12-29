@@ -78,15 +78,19 @@ function allOf(store) {
   const first = store.list('summary')[0]
   return { contacts: store.list('contact').map((rec) => rec.id), entries: entries.map((rec) => rec.id), points: entries.flatMap((rec) => pointsOf(store, rec.id)).map((rec) => rec.id), skills: store.list('skill').map((rec) => rec.id), summary: first ? first.id : null }
 }
-/** A new resume: of everything, or like the resume `from`. → its id */
-export function addResume(store, { from, ...fields }) {
+/** A new resume: of everything, or like the resume `from`. `application`: the one that takes it. → its id */
+export function addResume(store, { from, application, ...fields }) {
   const like = from ? store.get(from) : null
   const base = like ? Object.fromEntries(COPIED.map((field) => [field, store.value(like, field)])) : allOf(store)
   // what was deleted since is still named there, and cannot be named anew
   for (const field of ['contacts', 'entries', 'points', 'details', 'skills']) if (base[field]) base[field] = base[field].filter((id) => store.get(id))
   if (base.summary && !store.get(base.summary)) base.summary = null
   const own = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null && value !== undefined && value !== ''))
-  return store.tx('Add resume', (t) => t.create('resume', { ...base, ...own }))
+  return store.tx('Add resume', (t) => {
+    const id = t.create('resume', { ...base, ...own })
+    if (application) t.update(application, { resume: id })
+    return id
+  })
 }
 /** Whether something that could stand on this resume does not: how many entries, points and skills. */
 export function leftOut(store, resume) {

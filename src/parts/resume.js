@@ -26,6 +26,7 @@ export const RESUME = Object.freeze({
     resume: {
       prefix: 'r', parent: null, ordered: true,
       fields: {
+        // `role`, `company`, `link` and `sent` are from before there were applications (apply.js). They are read and no longer written
         name, role: str, company: str, link: str, sent: date, note: text, archived: bool,
         // what stands on it. What is in none of these does not, also when it is written later, unless `grows`
         headline: str, summary: ref('summary'), contacts: set('contact'), entries: set('entry'), points: set('point'), details: set('detail'), skills: set('skill'), grows: bool,
