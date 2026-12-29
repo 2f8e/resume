@@ -10,6 +10,7 @@ import { isBackwards, newestFirst, readWhen, showWhen, stretchWords } from '../.
 import { COLOURS, layOut, LOOKS } from '../../../src/parts/resume-layout.js'
 import { contentOf, entriesOf, fileName, groupsOf, orderOf, reachOf, textOf, webOf } from '../../../src/parts/resume-read.js'
 import { ACCENTS, TEMPLATES } from '../../../src/parts/resume.js'
+import { labelOf, linkMentioned, linkSkill, mentionedAt, monthsAt, namesOf, placesOf, skillsAt, tickUsed, useSkills } from '../../../src/parts/skill-use.js'
 import { pdfOf } from '../../../src/parts/pdf.js'
 import { PERSON, SAMPLE } from '../sample.mjs'
 
@@ -113,6 +114,54 @@ t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, rea
   t.eq([store.get(like).points, store.value(store.get(like), 'template')], [store.get('r_lead').points, 'classic'], 'a resume like another')
   const all = store.get(addResume(store, { name: 'All' }))
   t.eq([all.entries.length, all.points.length, store.value(all, 'details').length], [entriesOf(store).length, store.list('point').length, 0], 'a new one begins with everything but the details')
+}
+
+// ---- skills and where they were used ----
+{
+  const store = sample()
+  const at = (id) => store.get(id)
+  t.eq([namesOf(store, skillsAt(store, at('e_harbor'))), placesOf(store, 'b_go').map((one) => one.id)], [['Go', 'PostgreSQL', 'Kafka', 'Terraform'], ['e_harbor']], 'a job names its skills, and a skill its jobs')
+  t.eq([monthsAt(store, [at('e_harbor')], '2026-12-29'), monthsAt(store, [at('e_harbor'), at('e_mill'), at('e_tide')], '2026-12-29'), monthsAt(store, [at('e_tern')], '2026-12-29')], [70, 144, 0], 'how long that was')
+  set(store, 'e_tide', { start: '2018-01', end: '2019-01' })
+  t.eq(monthsAt(store, [at('e_mill'), at('e_tide')], '2026-12-29'), 45, 'two jobs at once count once')
+  // what is mentioned, and what only looks like it
+  t.eq([mentionedAt(store, at('e_tern')).map((one) => one.id), mentionedAt(store, at('e_harbor'))], [['b_go'], []], 'a skill that is mentioned and not linked')
+  const finds = (text, ...names) => {
+    const own = fresh()
+    const id = own.tx('x', (tx) => {
+      names.forEach((name) => tx.create('skill', { name }))
+      const entry = tx.create('entry', { kind: 'job', title: 'X' })
+      tx.create('point', { entry, text })
+      tx.create('detail', { entry, label: 'Salary', value: 'paid in Cobol', own: true })
+      return entry
+    })
+    return mentionedAt(own, own.get(id)).map((one) => own.value(one, 'name'))
+  }
+  t.eq(finds('Using PHP, **MySQL** and REST API; ported to c++. We go far, with less rust.', 'LESS', 'Rust', 'php', 'MySQL', 'REST API', 'SQL', 'C++', 'C', 'Go', 'R', 'API', 'Cobol'), ['php', 'MySQL', 'REST API', 'C++', 'API'], 'names are words of their own, short ones as they are written, and nothing private is read')
+  t.eq([finds('Node.js and Go.', 'Node', 'Node.js', 'Go'), finds('SQL', 'SQL'), finds('PHP5.6 and PHP8', 'PHP')], [['Node.js', 'Go'], ['SQL'], []], 'also at the end of a sentence')
+  t.eq(linkMentioned(store), 1, 'all of it is linked at once')
+  t.eq([skillsAt(store, at('e_tern')).length, linkMentioned(store)], [1, 0], 'and only once')
+  store.undo()
+  t.eq(skillsAt(store, at('e_tern')).length, 0, 'in one step of undo')
+  t.eq([useSkills(store, 'e_tern', 'go, Rust; rust, '), namesOf(store, skillsAt(store, at('e_tern')))], [2, ['Go', 'Rust']], 'several at once: those that are there are linked, the others are made')
+  t.ok(at('r_back').skills.includes(skillsAt(store, at('e_tern'))[1].id) && !at('r_lead').skills.includes(skillsAt(store, at('e_tern'))[1].id), 'a new one goes on the resumes that take what is new')
+  const again = store.tx('x', (tx) => tx.create('skill', { name: 'go', group: 'Hobby' }))
+  t.eq([labelOf(store, at('b_go')), labelOf(store, at(again)), labelOf(store, at('b_pg'))], ['Go (Languages)', 'go (Hobby)', 'PostgreSQL'], 'two of the same name are told apart by their groups')
+  store.tx('x', (tx) => tx.remove(again))
+  // on a resume
+  const harbor = () => contentOf(store, at('r_back')).sections.find((one) => one.id === 'job').entries[0].details
+  t.eq(harbor().map((one) => one.label), ['Tools'], 'a resume says nothing of it')
+  set(store, 'r_back', { jobSkills: true })
+  t.eq(harbor()[1], { label: 'Skills', value: 'Go, PostgreSQL, Kafka, Terraform' }, 'until that is ticked')
+  show(store, 'r_back', at('b_kafka'), false)
+  t.eq(harbor()[1].value, 'Go, PostgreSQL, Terraform', 'and then only of those that are on it')
+  tickUsed(store, 'r_back')
+  t.eq(at('r_back').skills.map((id) => store.value(at(id), 'name')).sort(), ['Go', 'Kafka', 'PostgreSQL', 'Python', 'Rust', 'SQL', 'Terraform'], 'exactly those of the jobs on it')
+  // a skill that is gone
+  store.tx('Delete', (tx) => tx.remove('b_go'))
+  linkSkill(store, 'e_harbor', 'b_docker', true)
+  linkSkill(store, 'e_harbor', 'b_pg', false)
+  t.eq([namesOf(store, skillsAt(store, at('e_harbor'))), harbor()[1].value], [['Kafka', 'Terraform', 'Docker'], 'Kafka, Terraform'], 'a skill that was deleted is in nobody\u2019s way')
 }
 
 // ---- the order of the sections ----

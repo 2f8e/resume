@@ -44,6 +44,11 @@
 .rs-all { display: inline-flex; gap: 2px; }
 .rs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .rs-chip { max-width: 100%; border-radius: 10px; background: var(--pf-slot); }
+.rs-chip-btn { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 4px 8px 4px 11px; border: 0; border-radius: 10px; background: none; color: var(--pf-text); font: 500 14px/20px var(--pf-font); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.rs-chip-btn > .pf-i { flex: none; width: 14px; height: 14px; color: var(--pf-muted); }
+.rs-chip-btn:hover:not(:disabled) { background: var(--pf-hover); }
+.rs-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.pf-card > .rs-hint:not(:first-child) { margin-top: 12px; }
 .rs-summary { display: flex; flex-wrap: wrap; gap: 8px; }
 .rs-start { justify-content: flex-start; margin: 0; }
 
@@ -95,6 +100,7 @@
 }
 @media (pointer: coarse) {
   .rs-link { min-width: 44px; min-height: 40px; }
+  .rs-chip-btn { min-height: 40px; }
   .rs-tick { min-height: 40px; padding-block: 9px; }
 }
 .rs-print { display: none; }

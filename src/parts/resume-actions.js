@@ -11,7 +11,8 @@ const plus = (list, ids) => Array.from(new Set([...list, ...ids]))
 export function add(store, type, fields) {
   return store.tx(LABEL[type], (t) => put(store, t, type, fields))
 }
-function put(store, t, type, fields) {
+/** The same inside a change that does more. */
+export function put(store, t, type, fields) {
   const id = t.create(type, fields)
   if (fields.own === true) return id
   for (const { id: at } of store.list('resume')) {
@@ -71,7 +72,7 @@ export function moveSection(store, resumeId, id, by) {
   store.tx('Move section', (t) => t.update(resumeId, { order }))
 }
 
-const COPIED = ['headline', 'summary', 'contacts', 'entries', 'points', 'details', 'skills', 'template', 'accent', 'paper', 'size', 'fit', 'dates', 'days', 'noPlaces', 'order']
+const COPIED = ['headline', 'summary', 'contacts', 'entries', 'points', 'details', 'skills', 'jobSkills', 'template', 'accent', 'paper', 'size', 'fit', 'dates', 'days', 'noPlaces', 'order']
 /** Everything there is, except the details: those are chosen one by one. */
 function allOf(store) {
   const entries = entriesOf(store)

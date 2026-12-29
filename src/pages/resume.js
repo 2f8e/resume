@@ -6,6 +6,7 @@ import { layOut, LOOKS } from '../parts/resume-layout.js'
 import { moveSection, show, showAll } from '../parts/resume-actions.js'
 import { contentOf, detailsOf, entriesOf, fileName, groupsOf, isBare, isOn, KIND, orderOf, personOf, pointsOf, reachOf, sectionName, textOf, whenOf } from '../parts/resume-read.js'
 import { ACCENTS, KINDS, TEMPLATES } from '../parts/resume.js'
+import { skillsAt, tickUsed } from '../parts/skill-use.js'
 import { button, fill, h, icon } from '../shell/dom.js'
 import { createList } from '../shell/listpage.js'
 import { pickButton } from '../shell/picker.js'
@@ -137,7 +138,13 @@ export function mountResume(ctx, at) {
       }
       return groups.get(name)
     }
-    const skills = h('section', { class: 'pf-card' }, h('header', { class: 'rs-part-head' }, h('h2', null, 'Skills'), skillHead.el), skillBox)
+    const below = recordCheck(ctx, { id, field: 'jobSkills', label: 'Show below each job those you used there', test: 'resume-job-skills' })
+    const only = button('Only those of the jobs on it', { class: 'pf-btn', test: 'pick-skills-used', icon: 'check', onclick: () => ctx.act('Choose skills', () => {
+      tickUsed(store, at.id)
+      ctx.sayUndo(count(store.value(rec(), 'skills').length, 'skill', 'skills') + ' on it', 'skills')
+    }) })
+    const linked = h('div', { class: 'rs-hint', test: 'pick-skills-linked' }, below.el, only)
+    const skills = h('section', { class: 'pf-card' }, h('header', { class: 'rs-part-head' }, h('h2', null, 'Skills'), skillHead.el), skillBox, linked)
     const grows = recordCheck(ctx, { id, field: 'grows', label: 'Put on this resume whatever I add from now on', test: 'resume-grows' })
     const addMore = h('div', { class: 'pf-none-actions rs-start' }, button('New job', { class: 'pf-btn', test: 'pick-new-job', icon: 'plus', onclick: () => newEntry(ctx) }), button('New skills', { class: 'pf-btn', test: 'pick-new-skill', icon: 'plus', onclick: () => newSkill(ctx) }))
     const el = h('div', { class: 'pf-stack' },
@@ -159,6 +166,9 @@ export function mountResume(ctx, at) {
       const named = groupsOf(store)
       skills.hidden = named.length === 0
       skillHead.paint()
+      below.paint()
+      linked.hidden = !entriesOf(store).some((one) => isOn(store, rec(), one) && skillsAt(store, one).length > 0)
+      only.hidden = ctx.frozen()
       const parts = named.map((one) => groupPart(one.name))
       rows.arrange(skillBox, parts.map((one) => one.el))
       parts.forEach((one) => one.paint())

@@ -29,6 +29,7 @@ export const APP = Object.freeze({
   {"id":"h_call","type":"step","application":"a_acme","kind":"interview","day":"2027-01-08","open":true}
   The kind of an entry is job, education, project, certificate, award, publication, volunteer or other.
   start and end are "2021", "2021-03" or "2021-03-14"; end can be "now".
+  An entry names the skills used there: "skills":["b_go"].
   A resume shows only what its lists name: entries, points, details, skills, contacts, and one summary.
   A detail with "own":true, a note and an application are never on a resume.
   state: saved, applied, interview, offer, accepted, rejected, withdrawn. A step with "open" is still to come.

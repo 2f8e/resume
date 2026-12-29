@@ -22,6 +22,8 @@ Written down once, for all resumes. A detail such as a salary can be only for yo
 
 <img src="job.webp" width="860" alt="A job with its bullet points and details, and the resumes it stands on">
 
+<img src="job-skills.webp" width="860" alt="Further down on the same page: the skills used at this job, and its details">
+
 <img src="dates.webp" width="860" alt="The calendar for when a job began: a month, only a year, or a day">
 
 ## Applications
@@ -48,9 +50,9 @@ The posting is kept, because it is taken down when the job is given away. The hi
 
 ## Skills, and about you
 
-Skills stand by their groups. Your name, the ways to reach you and your summaries are kept once, too.
+Skills are linked to the jobs you used them at, and the years add up. Your name, the ways to reach you and your summaries are kept once, too.
 
-<img src="skills.webp" width="860" alt="The skills by their groups">
+<img src="skills.webp" width="860" alt="The skills by their groups, each with the jobs it was used at and for how long">
 
 <img src="about.webp" width="860" alt="Name, headline, ways to reach the person, and two summaries">
 

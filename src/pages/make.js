@@ -1,12 +1,14 @@
 // The windows for something new, and for what has no page of its own.
 import { add, addPoints, addResume, addSkills } from '../parts/resume-actions.js'
 import { isBackwards } from '../parts/resume-dates.js'
-import { KIND, reachOf } from '../parts/resume-read.js'
+import { entriesOf, KIND, reachOf, titleOfEntry, whenOf } from '../parts/resume-read.js'
+import { linkSkill } from '../parts/skill-use.js'
 import { KINDS } from '../parts/resume.js'
 import { LOOKS } from '../parts/resume-layout.js'
 import { openFields, openForm } from '../shell/forms.js'
 import { h } from '../shell/dom.js'
-import { choiceField, datesOf, whenField } from './common.js'
+import { createRows } from '../shell/rows.js'
+import { choiceField, datesOf, tick, whenField } from './common.js'
 
 export const REACH = Object.freeze([['email', 'Email'], ['phone', 'Phone'], ['place', 'Place'], ['website', 'Website'], ['linkedin', 'LinkedIn'], ['github', 'GitHub'], ['other', 'Other']])
 const EXAMPLE = { email: 'you@example.com', phone: '(555) 010-0100', place: 'Town, State', website: 'example.com', linkedin: 'Your name there, or the address', github: 'Your name there', other: 'What should stand there' }
@@ -110,9 +112,30 @@ const away = (ctx, id, what) => () => {
   ctx.store.tx('Delete ' + what, (t) => t.remove(id))
   ctx.sayUndo(what.charAt(0).toUpperCase() + what.slice(1) + ' deleted', what)
 }
+/** Where a skill was used: a tick for each job, school and project. */
+function usedAt(ctx, id) {
+  const { store } = ctx
+  const list = h('ul', { class: 'rs-ticks', test: 'edit-skill-used' })
+  const rows = createRows(store)
+  const row = ({ id: entry }) => {
+    const box = tick(ctx, {
+      test: 'skill-at', id: entry,
+      read: () => ({ on: (store.value(store.get(entry), 'skills') || []).includes(id), label: titleOfEntry(store, store.get(entry)), line: whenOf(store, store.get(entry)) }),
+      set: (on) => ctx.act('Link skill', () => linkSkill(store, entry, id, on)),
+    })
+    return { el: h('li', { class: 'rs-tick-row' }, box.el), paint: () => box.paint() }
+  }
+  const el = h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Where you used it'), list)
+  return { el, paint() {
+    const all = entriesOf(store)
+    rows.arrange(list, all.map((rec) => rows.of(rec, row)))
+    el.hidden = all.length === 0
+    rows.sweep()
+  } }
+}
 export const openSkill = (ctx, id) => openFields(ctx, id, {
   test: 'edit-skill', title: 'Skill',
-  fields: [{ field: 'name', label: 'Skill', keep: true, test: 'edit-skill-name' }, { field: 'group', label: 'Group', test: 'edit-skill-group' }, { field: 'level', label: 'Level', placeholder: 'Fluent, 5 years, \u2026', test: 'edit-skill-level' }],
+  fields: [{ field: 'name', label: 'Skill', keep: true, test: 'edit-skill-name' }, { field: 'group', label: 'Group', test: 'edit-skill-group' }, { field: 'level', label: 'Level', placeholder: 'Fluent, 5 years, \u2026', test: 'edit-skill-level' }, usedAt(ctx, id)],
   remove: away(ctx, id, 'skill'),
 })
 export const openContact = (ctx, id) => openFields(ctx, id, {

@@ -59,6 +59,10 @@ const GALLERY = [
   ]],
   ['Everything about a job', 'Written down once, for all resumes. A detail such as a salary can be only for you: it can never stand on one.', [
     ['job', 'A job with its bullet points and details, and the resumes it stands on', WIDE, go('entry/e_harbor')],
+    ['job-skills', 'Further down on the same page: the skills used at this job, and its details', WIDE, async (page) => {
+      await go('entry/e_harbor')(page)
+      await page.locator(q('entry-skill-card')).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    }],
     ['dates', 'The calendar for when a job began: a month, only a year, or a day', { ...WIDE, height: 760 }, async (page) => {
       await go('entry/e_mill')(page)
       await page.click(q('entry-start-pick'))
@@ -81,8 +85,8 @@ const GALLERY = [
     ['posting', 'The job posting as it stood on its page', WIDE, go('application/a_blue/posting')],
     ['history', 'An interview that is to come, and what has been so far, in the dark theme', { ...WIDE, height: 760, dark: true }, go('application/a_blue/history')],
   ]],
-  ['Skills, and about you', 'Skills stand by their groups. Your name, the ways to reach you and your summaries are kept once, too.', [
-    ['skills', 'The skills by their groups', { ...WIDE, height: 760 }, go('history/skills')],
+  ['Skills, and about you', 'Skills are linked to the jobs you used them at, and the years add up. Your name, the ways to reach you and your summaries are kept once, too.', [
+    ['skills', 'The skills by their groups, each with the jobs it was used at and for how long', { ...WIDE, height: 760 }, go('history/skills')],
     ['about', 'Name, headline, ways to reach the person, and two summaries', { ...WIDE, height: 760 }, go('me')],
   ]],
   ['The beginning', 'A new file says how to begin.', [

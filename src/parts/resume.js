@@ -17,8 +17,8 @@ export const RESUME = Object.freeze({
   types: {
     contact: { prefix: 'k', parent: null, ordered: true, fields: { kind: oneOf(['email', 'phone', 'place', 'website', 'linkedin', 'github', 'other'], 'other'), value: name } },
     summary: { prefix: 's', parent: null, ordered: true, fields: { name: str, text } },
-    // `start` and `end` are '2021', '2021-03' or '2021-03-14'; `end` can be 'now'
-    entry: { prefix: 'e', parent: null, ordered: true, fields: { kind: oneOf(KINDS, 'job'), title: name, org: str, place: str, start: str, end: str, link: str, about: text, note: text } },
+    // `skills`: those that were used there. `start` and `end` are '2021', '2021-03' or '2021-03-14'; `end` can be 'now'
+    entry: { prefix: 'e', parent: null, ordered: true, fields: { kind: oneOf(KINDS, 'job'), title: name, org: str, place: str, start: str, end: str, link: str, about: text, note: text, skills: set('skill') } },
     point: { prefix: 'p', parent: 'entry', ordered: true, fields: { entry: ref('entry', true), text: { ...text, required: true } } },
     // `own`: only for the person. It can never stand on a resume
     detail: { prefix: 'd', parent: 'entry', ordered: true, fields: { entry: ref('entry', true), label: name, value: text, own: bool } },
@@ -28,8 +28,9 @@ export const RESUME = Object.freeze({
       fields: {
         // `role`, `company`, `link` and `sent` are from before there were applications (apply.js). They are read and no longer written
         name, role: str, company: str, link: str, sent: date, note: text, archived: bool,
+        // `jobSkills`: below each entry stand those of its skills that are on the resume
         // what stands on it. What is in none of these does not, also when it is written later, unless `grows`
-        headline: str, summary: ref('summary'), contacts: set('contact'), entries: set('entry'), points: set('point'), details: set('detail'), skills: set('skill'), grows: bool,
+        headline: str, summary: ref('summary'), contacts: set('contact'), entries: set('entry'), points: set('point'), details: set('detail'), skills: set('skill'), grows: bool, jobSkills: bool,
         // how it looks. `order`: the sections, as a list of their ids. `days`: with `dates` by month, the day too where there is one.
         // It is a field of its own because an older app would refuse a new word in `dates`
         template: oneOf(TEMPLATES, 'classic'), accent: oneOf(ACCENTS, 'ink'), paper: oneOf(['letter', 'a4'], 'letter'), size: oneOf(['small', 'normal', 'large'], 'normal'), fit: oneOf(['any', 'one', 'two'], 'any'),
@@ -51,7 +52,7 @@ export const RESUME = Object.freeze({
   fieldWords: {
     fullName: 'your name', headline: 'headline', kind: 'kind', value: 'text', text: 'text', title: 'title', org: 'company or school', place: 'place', start: 'start', end: 'end', link: 'link', about: 'description', note: 'note',
     entry: 'entry it belongs to', label: 'label', own: '\u201conly for me\u201d mark', group: 'group', level: 'level', role: 'role', company: 'company', sent: 'day it was sent', archived: 'archive mark',
-    summary: 'summary', contacts: 'ways to reach you', entries: 'entries', points: 'bullet points', details: 'details', skills: 'skills', grows: '\u201cadd what is new\u201d setting',
+    summary: 'summary', contacts: 'ways to reach you', entries: 'entries', points: 'bullet points', details: 'details', skills: 'skills', grows: '\u201cadd what is new\u201d setting', jobSkills: '\u201cskills below each job\u201d setting',
     template: 'template', accent: 'colour', paper: 'paper size', size: 'text size', fit: 'number of pages', dates: 'dates', days: '\u201cshow the day\u201d setting', noPlaces: 'places', order: 'order of the sections',
   },
 })

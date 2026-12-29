@@ -86,6 +86,12 @@ export function contentOf(store, resume) {
   const value = (rec, field) => store.value(rec, field) || ''
   const dates = store.value(resume, 'dates')
   const by = dates === 'month' && store.value(resume, 'days') === true ? 'day' : dates
+  // the skills of an entry are a detail of it like any other, so every template and every text knows how to show them
+  const used = (rec) => {
+    const mine = store.value(resume, 'jobSkills') === true ? store.value(rec, 'skills') || [] : []
+    const names = mine.length ? store.list('skill').filter((one) => mine.includes(one.id) && on(one)).map((one) => value(one, 'name')) : []
+    return names.length ? [{ label: 'Skills', value: Array.from(new Set(names)).join(', ') }] : []
+  }
   const person = personOf(store)
   const summary = store.get(store.value(resume, 'summary') || '-')
   const section = {
@@ -95,7 +101,7 @@ export function contentOf(store, resume) {
   const entries = (kind) => ({ kind: 'entries', entries: entriesOf(store, kind).filter(on).map((rec) => ({
     title: value(rec, 'title'), org: value(rec, 'org'), place: store.value(resume, 'noPlaces') ? '' : value(rec, 'place'), when: whenOf(store, rec, by), web: webOf(value(rec, 'link')), about: value(rec, 'about'),
     points: pointsOf(store, rec.id).filter(on).map((one) => value(one, 'text')),
-    details: detailsOf(store, rec.id).filter(on).map((one) => ({ label: value(one, 'label'), value: value(one, 'value') })),
+    details: [...detailsOf(store, rec.id).filter(on).map((one) => ({ label: value(one, 'label'), value: value(one, 'value') })), ...used(rec)],
   })) })
   const full = (one) => (one.kind === 'text' ? one.text.trim() !== '' : (one.entries || one.groups).length > 0)
   return {

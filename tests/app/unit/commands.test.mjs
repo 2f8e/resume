@@ -23,6 +23,7 @@ t.ok(job.code === 0 && job.out.includes('added "Consultant, North Pier" (Experie
 t.ok(run('point', 'w', 'north pier', 'One\n- Two').out.includes('added 2 bullet points to "Consultant, North Pier"'), 'points for it, by its company')
 t.ok(run('detail', 'w', 'Consultant', 'Salary', '99 an hour', '--own').out.includes('only for yourself'), 'a detail of one\u2019s own')
 t.ok(!run('show', 'w').out.includes('99 an hour'), 'that is not shown')
+t.ok(run('used', 'w', 'north pier', 'Go, Lua').out.includes('linked 2 skills to "Consultant, North Pier"') && run('show', 'w').out.includes('- Skills: Go, Lua'), 'the skills used there')
 t.eq([['job', 'w', ' '], ['job', 'w', 'X', '--from', 'soon'], ['job', 'w', 'X', '--from', 'now'], ['job', 'w', 'X', '--from', '2020', '--to', '2019'], ['job', 'w', 'X', '--kind', 'hobby'], ['point', 'w', 'nobody', 'x'], ['point', 'w', 'north pier', ' ']].map((args) => run(...args).code !== 0), Array(7).fill(true), 'what makes no sense is refused')
 
 t.ok(run('pdf', 'w', '--resume', 'r_back', '--out', 'a.pdf').out.startsWith('wrote a.pdf: 2 pages'), 'a PDF')

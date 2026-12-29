@@ -9,6 +9,7 @@ import { layOut } from '../parts/resume-layout.js'
 import { pdfOf } from '../parts/pdf.js'
 import { contentOf, detailsOf, entriesOf, fileName, groupsOf, isOn, KIND, personOf, pointsOf, reachOf, skillWords, textOf, titleOfEntry, webOf, whenOf } from '../parts/resume-read.js'
 import { readPosting } from '../parts/posting.js'
+import { namesOf, skillsAt, useSkills } from '../parts/skill-use.js'
 import { KINDS } from '../parts/resume.js'
 
 const same = (a, b) => oneLine(a || '').toLowerCase() === oneLine(b || '').toLowerCase()
@@ -78,6 +79,14 @@ function cmdPoint({ file, entry, text }, io) {
     return { lines: ['added ' + (ids.length === 1 ? 'a bullet point' : ids.length + ' bullet points') + ' to "' + oneLine(titleOfEntry(store, into)) + '"'], ids }
   })
 }
+function cmdUsed({ file, entry, skills }, io) {
+  if (!skills.trim()) throw usageError('used: name the skills, such as "Go, SQL"')
+  return change({ file }, io, (store) => {
+    const into = entryCalled(store, entry)
+    const n = useSkills(store, into.id, skills)
+    return { lines: ['linked ' + n + (n === 1 ? ' skill' : ' skills') + ' to "' + oneLine(titleOfEntry(store, into)) + '"'], ids: [] }
+  })
+}
 function cmdDetail({ file, entry, label, value, own = false }, io) {
   const words = oneLine(label)
   if (words === '') throw usageError('detail: say what it is about, such as Team')
@@ -145,6 +154,7 @@ export const COMMANDS = {
   pdf: { usage: 'pdf <file> [--resume <name>] [--for <company>] [--letter] [--out <pdf>] [--force]', args: 1, values: ['resume', 'for', 'out'], flags: ['letter', 'force'], alias: { '-o': 'out' }, run: (a, io) => cmdPdf({ file: a._[0], resume: a.resume, to: a.for, letter: a.letter, out: a.out, force: a.force }, io) },
   job: { usage: 'job <file> <title> [--at <company>] [--from <month>] [--to <month>] [--place <place>] [--kind <kind>]', args: 2, values: ['at', 'from', 'to', 'place', 'kind'], run: (a, io) => cmdJob({ file: a._[0], title: a._[1], at: a.at, from: a.from, to: a.to, place: a.place, kind: a.kind }, io) },
   point: { usage: 'point <file> <job> <text>', args: 3, run: (a, io) => cmdPoint({ file: a._[0], entry: a._[1], text: a._[2] }, io) },
+  used: { usage: 'used <file> <job> <skills>', args: 3, run: (a, io) => cmdUsed({ file: a._[0], entry: a._[1], skills: a._[2] }, io) },
   detail: { usage: 'detail <file> <job> <label> <text> [--own]', args: 4, flags: ['own'], run: (a, io) => cmdDetail({ file: a._[0], entry: a._[1], label: a._[2], value: a._[3], own: a.own }, io) },
 }
 
@@ -169,6 +179,8 @@ export const HELP = `Resumes
         job, education, project, certificate, award, publication, volunteer or other
   point <file> <job> <text>
         a bullet point for a job, named by its company, its title or its id
+  used <file> <job> <skills>
+        the skills used at a job, "Go, SQL". Those that are not there yet are added
   detail <file> <job> <label> <text> [--own]
         a detail, such as Team; --own keeps it to yourself: it is on no resume
 
@@ -196,6 +208,7 @@ export function outline(store) {
       if (store.value(rec, 'about')) lines.push(oneLine(store.value(rec, 'about')))
       for (const one of pointsOf(store, rec.id)) lines.push('- ' + oneLine(store.value(one, 'text')))
       for (const one of detailsOf(store, rec.id)) lines.push('- ' + oneLine(store.value(one, 'label')) + ': ' + oneLine(store.value(one, 'value') || ''))
+      if (skillsAt(store, rec).length) lines.push('- Skills: ' + namesOf(store, skillsAt(store, rec)).map(oneLine).join(', '))
     }
   }
   const groups = groupsOf(store)

@@ -1,5 +1,6 @@
 // Somebody's history: jobs, schools, projects and the rest, each a list with the newest first.
 import { detailsOf, entriesOf, KIND, ownOf, pointsOf, whenOf } from '../parts/resume-read.js'
+import { skillsAt } from '../parts/skill-use.js'
 import { listPage } from '../shell/listpage.js'
 import { initials } from '../shell/pieces.js'
 import { count } from './common.js'
@@ -15,8 +16,9 @@ export function copyEntry(ctx, id) {
   const { store } = ctx
   const rec = store.get(id)
   const fields = Object.fromEntries(['kind', 'title', 'org', 'place', 'start', 'end', 'link', 'about', 'note'].map((field) => [field, store.value(rec, field)]).filter(([, value]) => value !== null))
+  const skills = skillsAt(store, rec).map((one) => one.id) // not what was deleted since: that cannot be named anew
   const to = store.tx('Copy entry', (t) => {
-    const made = t.create('entry', fields)
+    const made = t.create('entry', { ...fields, ...(skills.length ? { skills } : {}) })
     for (const type of ['point', 'detail']) for (const one of store.children(id, type)) t.create(type, { entry: made, ...(type === 'point' ? { text: one.text } : { label: one.label, value: store.value(one, 'value'), own: store.value(one, 'own') }) })
     return made
   })

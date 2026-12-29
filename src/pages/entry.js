@@ -3,8 +3,10 @@
 import { add, addPoints, show } from '../parts/resume-actions.js'
 import { isBackwards } from '../parts/resume-dates.js'
 import { detailsOf, isOn, KIND, pointsOf, titleOfEntry, whenOf } from '../parts/resume-read.js'
-import { button, h } from '../shell/dom.js'
+import { labelOf, linkMentioned, linkSkill, mentionedAt, namesOf, skillsAt, useSkills } from '../parts/skill-use.js'
+import { button, h, icon } from '../shell/dom.js'
 import { openFields, openForm } from '../shell/forms.js'
+import { createPicker } from '../shell/picker.js'
 import { emptyBox, initials, recordCheck, recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
 import { createRows, keepPlace } from '../shell/rows.js'
@@ -121,9 +123,39 @@ export function mountEntry(ctx, at) {
     const newOne = button('New detail', { class: 'pf-btn', test: 'detail-new', icon: 'plus', onclick: () => newDetail(ctx, at.id) })
     const none = h('p', { class: 'rs-dim', test: 'details-none' }, 'Team, tools, budget, salary, why you left: keep it here, one by one. Each resume shows the ones you tick, and what is only for you stays with you.')
     const pointsHead = h('h2')
+    // the skills that were used there: linked ones to take away, one more to find or to make, and what is mentioned above
+    const chips = h('ul', { class: 'rs-chips', test: 'entry-skills' })
+    const chip = ({ id: one }) => {
+      const words = h('span')
+      const away = h('button', { type: 'button', class: 'rs-chip-btn', test: 'entry-skill', id: one, onclick: () => ctx.act('Unlink skill', () => linkSkill(store, at.id, one, false)) }, words, icon('x'))
+      return { el: h('li', { class: 'rs-chip' }, away), paint(now) {
+        words.textContent = labelOf(store, now)
+        away.setAttribute('aria-label', 'Unlink ' + labelOf(store, now))
+        away.disabled = ctx.frozen()
+      } }
+    }
+    const finder = createPicker(ctx, {
+      test: 'entry-skill-find', label: 'Add a skill', placeholder: 'Add a skill, or several: Go, SQL',
+      options: () => store.list('skill').filter((one) => !(fieldNow('skills') || []).includes(one.id)).map((one) => ({ id: one.id, label: store.value(one, 'name'), line: store.value(one, 'group') || '' })),
+      create: (text) => 'Add \u201c' + text + '\u201d',
+      onPick: (value) => value && ctx.act('Link skill', () => {
+        if (value.id) linkSkill(store, at.id, value.id, true)
+        else useSkills(store, at.id, value.create)
+        finder.set(null)
+        finder.focus()
+      }),
+    })
+    const hintWords = h('span', { class: 'rs-dim' })
+    const hint = h('div', { class: 'rs-hint', test: 'entry-skill-hint' }, hintWords, button('Link them', { class: 'pf-btn', test: 'entry-skill-link', icon: 'check', onclick: () => ctx.act('Link skills', () => {
+      const entry = store.get(at.id)
+      const n = linkMentioned(store, [{ entry, skills: mentionedAt(store, entry) }])
+      ctx.sayUndo(count(n, 'skill', 'skills') + ' linked', 'skills')
+    }) }))
+    const skillCard = h('section', { class: 'pf-card pf-stack', test: 'entry-skill-card' }, h('h2', null, 'Skills you used here'), chips, finder.el, hint)
     const el = h('div', { class: 'pf-stack' },
       h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-pair' }, org.el, place.el, start.el, h('div', { class: 'rs-end' }, end.el, still.el), link.el), about.el),
       h('section', { class: 'pf-card' }, pointsHead, list, adder),
+      skillCard,
       h('section', { class: 'pf-card' }, h('header', { class: 'rs-part-head' }, h('h2', null, 'Details'), newOne), none, facts),
       h('section', { class: 'pf-card' }, note.el))
     const settle = keepPlace(ctx, el, 'li')
@@ -139,6 +171,14 @@ export function mountEntry(ctx, at) {
       rows.arrange(list, pointsOf(store, at.id).map((rec) => rows.of(rec, pointRow)))
       const details = store.children(at.id, 'detail')
       rows.arrange(facts, details.map((rec) => rows.of(rec, detailRow)))
+      const used = skillsAt(store, store.get(at.id))
+      rows.arrange(chips, used.map((rec) => rows.of(rec, chip)))
+      chips.hidden = used.length === 0
+      finder.el.hidden = ctx.frozen()
+      const said = namesOf(store, mentionedAt(store, store.get(at.id)))
+      hint.hidden = said.length === 0 || ctx.frozen()
+      const mention = 'You mention ' + said.slice(0, 6).join(', ') + (said.length > 6 ? ' and ' + (said.length - 6) + ' more' : '') + '.'
+      if (hintWords.textContent !== mention) hintWords.textContent = mention
       list.hidden = list.children.length === 0
       facts.hidden = details.length === 0
       none.hidden = details.length > 0

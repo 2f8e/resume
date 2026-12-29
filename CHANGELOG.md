@@ -6,6 +6,7 @@
 - **What you sent is kept.** When you press "I applied", a copy of the resume and the letter is kept as they are. You can change both afterwards and still see what they have.
 - **The job posting is kept,** because it is taken down when the job is given away. Paste it, or choose the page you saved with Ctrl+S; many pages then fill in the company, the role, the place and the pay.
 - **Cover letters** take the look of their resume. Begin one like another one, and the company and the role in it are changed. Save it alone, or together with the resume in one PDF.
+- **Skills are linked to the jobs you used them at.** "Link to your jobs" finds them in what you wrote. A skill then says at how many jobs you used it and for how many years, and a resume can show below each job the skills you used there, or take only the skills of the jobs that are on it.
 - What a resume said about its company is still there, and one press makes an application of it.
 - Dates can be chosen on a calendar: one press for a month, one more for only the year or for a day as well. They can still be typed. A resume shows the day only when you tick that under "Look".
 - "I still work here" is a tick below the end of a job, with words of its own for education, projects and volunteering.

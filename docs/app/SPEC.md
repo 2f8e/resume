@@ -10,6 +10,12 @@ One person's work history in one file, and the resumes made from it.
 
 The order of the entries is by date, the newest first, always. The order of the points, details and skills is that of the history; the order of the sections is the resume's (`order`).
 
+## Skills and where they were used
+
+An entry names the skills used there (`skills`). All else is worked out from that (`src/parts/skill-use.js`): where a skill was used, for how long, with times that overlap counted once, and which skills belong to the jobs on a resume. A resume shows them below each job only when that is ticked (`jobSkills`), and then only those that stand on it, as a detail called "Skills", so every template can.
+
+The app looks for the names of skills in what somebody wrote about a job and offers to link them. It never links by itself. Names that are words of the language as well (Go, Rust, LESS) count only when they are written alike, and private notes and details are not read for it.
+
 ## Applications
 
 An `application` is one try at one job (`src/parts/apply.js`): the company, the role, who to talk to, the posting, the cover letter, the resume that goes with it, how it stands, and its `step`s: what happened, and what is still to come (`open`).
