@@ -2,6 +2,12 @@
 
 Your work history in one HTML file that saves into itself, and as many resumes from it as you need. It works offline, and needs no server and no account.
 
+![A resume: what stands on it is ticked at the left, and its page is at the right](docs/app/screenshots/resume.webp)
+
+![An application with its cover letter, and the page of it at the right](docs/app/screenshots/letter.webp)
+
+**[More screenshots](docs/app/screenshots/README.md)**: the templates, a job, dates, the list of applications, a kept posting, on a phone and more.
+
 - **Write everything down once.** Jobs, education, projects, certificates and more, each with its bullet points and any details worth keeping: the team, the tools, the budget. What is only for you, such as a salary, can be marked so. It can never stand on a resume, and neither can your notes.
 - **Make a resume for each job you apply for.** Tick what belongs on it, down to the single bullet point, detail and skill. Give it its own headline and summary, and begin a new one like an old one. Correct a job once, and it is correct on all of them.
 - **Follow every application.** The company, the posting as it stood on its page, the cover letter, the resume you sent, and each step until they decide. What you sent is kept as it was, also when you change your resume later. You are told when a day has come, or when nobody has answered for two weeks.
@@ -30,6 +36,7 @@ node tools/planfile.mjs pdf me.html --resume "Backend jobs"
 node tools/planfile.mjs application me.html Acme --role Engineer --posting saved-page.html
 node tools/planfile.mjs pdf me.html --for Acme --letter
 node tools/test.mjs         # builds, then runs the tests
+node tests/app/screenshots.mjs   # makes the pictures in docs/app/screenshots anew
 ```
 
 How it is meant to work: [docs/app/SPEC.md](docs/app/SPEC.md). It is built on the same skeleton as [Planfile](https://github.com/2f8e/planfile) and [Freelancer](https://github.com/2f8e/freelancer).

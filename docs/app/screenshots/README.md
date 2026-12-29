@@ -1,0 +1,73 @@
+<!-- Made by tests/app/screenshots.mjs: change the words and the list of pictures there. -->
+
+# Screenshots
+
+The person and the companies in the pictures are made up. [Back to Resume](../../../README.md)
+
+## A resume
+
+Tick what belongs on it, down to the single bullet point, detail and skill. The page beside it is what is printed and saved as a PDF.
+
+<img src="resume.webp" width="860" alt="A resume: what stands on it is ticked at the left, and its page is at the right">
+
+## How it looks
+
+Five templates, eight colours, US Letter or A4, one page or two, and the order of the sections. Here in the dark theme.
+
+<img src="look.webp" width="860" alt="The five templates, each with this resume in it, and the colours">
+
+## Everything about a job
+
+Written down once, for all resumes. A detail such as a salary can be only for you: it can never stand on one.
+
+<img src="job.webp" width="860" alt="A job with its bullet points and details, and the resumes it stands on">
+
+<img src="dates.webp" width="860" alt="The calendar for when a job began: a month, only a year, or a day">
+
+## Applications
+
+Whom you wrote to, how each stands, and which ones need you today.
+
+<img src="applications.webp" width="860" alt="The applications by how they stand; two of them need an answer">
+
+<img src="new-application.webp" width="860" alt="A new application: the page of the job that was saved fills in the company, the role and the address">
+
+## The cover letter
+
+It belongs to its application and looks like the resume that goes with it. Both can go into one PDF, and what you sent is kept as it was.
+
+<img src="letter.webp" width="860" alt="An application with its cover letter, and the page of it at the right">
+
+## The posting and the history
+
+The posting is kept, because it is taken down when the job is given away. The history holds what happened and what is still to come.
+
+<img src="posting.webp" width="860" alt="The job posting as it stood on its page">
+
+<img src="history.webp" width="860" alt="An interview that is to come, and what has been so far, in the dark theme">
+
+## Skills, and about you
+
+Skills stand by their groups. Your name, the ways to reach you and your summaries are kept once, too.
+
+<img src="skills.webp" width="860" alt="The skills by their groups">
+
+<img src="about.webp" width="860" alt="Name, headline, ways to reach the person, and two summaries">
+
+## The beginning
+
+A new file says how to begin.
+
+<img src="start.webp" width="860" alt="An empty file, with buttons for the name and the latest job">
+
+## Where it is saved
+
+Into the file on your disk. A copy can be kept in step on Dropbox, Google Drive, Nextcloud, S3 storage or a WebDAV server.
+
+<img src="file-menu.webp" width="860" alt="The file menu of a connected page">
+
+## On a phone
+
+Everything is there, and nothing is wider than the screen.
+
+<img src="phone.webp" width="250" alt="A resume on a phone"> <img src="phone-ticks.webp" width="250" alt="What stands on it, to be ticked"> <img src="phone-applications.webp" width="250" alt="The applications on a phone">

@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+// Makes docs/app/screenshots: the pictures, taken from the built app with the made-up person of sample.mjs in it, and the page that
+// shows them (README.md there). The README of the repository uses two of them.
+//
+//   node tools/build.mjs && node tests/app/screenshots.mjs [name…]
+//
+// Needs playwright-core and Chromium, as the browser tests do. It is always the same day in the pictures, so that one changes
+// only when the app does. With names only those pictures are made anew.
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { launch, openApp } from '../lib/browser.mjs'
+import { PERSON, SAMPLE } from './sample.mjs'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+const OUT = path.join(ROOT, 'docs', 'app', 'screenshots')
+const NOW = new Date(2026, 11, 29, 10, 0)
+
+// the sample has long names on purpose, for the tests; here they are as usual
+const NAMES = { r_lead: { name: 'Leading a team' }, a_kite: { company: 'Kite & Anchor' } }
+const more = [
+  { op: 'create', type: 'application', id: 'a_quill', fields: { company: 'Quillfeather Press', role: 'Platform engineer', state: 'applied', resume: 'r_back' } },
+  { op: 'create', type: 'step', id: 'h_9', fields: { application: 'a_quill', kind: 'applied', day: '2026-12-22' } },
+  { op: 'create', type: 'step', id: 'h_10', fields: { application: 'a_quill', kind: 'followup', day: '2026-12-29', open: true } },
+]
+const ops = [PERSON, ...SAMPLE.map((one) => (NAMES[one.id] ? { ...one, fields: { ...one.fields, ...NAMES[one.id] } } : one)), ...more]
+
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'resume-pictures-'))
+const cli = (args, input) => execFileSync(process.execPath, [path.join(ROOT, 'tools', 'planfile.mjs'), ...args], { input, stdio: ['pipe', 'ignore', 'inherit'] })
+const file = path.join(temp, 'resume.html')
+cli(['new', file, '--name', 'My resume'])
+const emptyFile = path.join(temp, 'empty', 'resume.html')
+fs.mkdirSync(path.dirname(emptyFile))
+fs.copyFileSync(file, emptyFile)
+cli(['apply', file, '--ops', '-'], JSON.stringify(ops))
+// A stand-in for the connected file, so that the page says "Saved" as it does in use.
+const link = (name) => 'window.__fake = window.__makeFakeHandle("resume.html", ' + JSON.stringify(fs.readFileSync(name, 'utf8')).replace(/</g, '\\u003c') + ', {}); window.__planfileTest = { handleStore: { get: () => window.__fake, put: () => undefined, delete: () => undefined } };'
+
+const q = (name) => '[data-test="' + name + '"]'
+const go = (place) => (page) => page.evaluate((to) => void (location.hash = '#/' + to), place)
+const calm = (page) => page.evaluate(() => document.activeElement.blur())
+/** The posting of a made-up job, as a page that was saved. */
+const PAGE = '<html><head><link rel="canonical" href="https://jobs.example.com/tidewell/4"><script type="application/ld+json">' + JSON.stringify({
+  '@type': 'JobPosting', title: 'Senior backend engineer', hiringOrganization: { name: 'Tidewell Ferries' }, jobLocationType: 'TELECOMMUTE', baseSalary: { currency: 'USD', value: { minValue: 155000, maxValue: 180000, unitText: 'YEAR' } },
+  description: '<h2>Senior backend engineer</h2><p>Tidewell carries nine thousand people a day over the bay, and tells them <b>when the next boat leaves</b>.</p><ul><li>Own the service that knows where every boat is</li><li>Go, PostgreSQL</li></ul>',
+}).replace(/<\//g, '<\\/') + '</' + 'script></head><body></body></html>'
+
+const WIDE = { width: 1440, height: 900 }
+const PHONE = { width: 390, height: 720, phone: true }
+// [title, what is said about it, pictures: [file name, what is in it, window, what to do first]]
+const GALLERY = [
+  ['A resume', 'Tick what belongs on it, down to the single bullet point, detail and skill. The page beside it is what is printed and saved as a PDF.', [
+    ['resume', 'A resume: what stands on it is ticked at the left, and its page is at the right', WIDE, go('resume/r_back')],
+  ]],
+  ['How it looks', 'Five templates, eight colours, US Letter or A4, one page or two, and the order of the sections. Here in the dark theme.', [
+    ['look', 'The five templates, each with this resume in it, and the colours', { ...WIDE, height: 1040, dark: true }, go('resume/r_back/look')],
+  ]],
+  ['Everything about a job', 'Written down once, for all resumes. A detail such as a salary can be only for you: it can never stand on one.', [
+    ['job', 'A job with its bullet points and details, and the resumes it stands on', WIDE, go('entry/e_harbor')],
+    ['dates', 'The calendar for when a job began: a month, only a year, or a day', { ...WIDE, height: 760 }, async (page) => {
+      await go('entry/e_mill')(page)
+      await page.click(q('entry-start-pick'))
+    }],
+  ]],
+  ['Applications', 'Whom you wrote to, how each stands, and which ones need you today.', [
+    ['applications', 'The applications by how they stand; two of them need an answer', { ...WIDE, height: 760 }, go('applications')],
+    ['new-application', 'A new application: the page of the job that was saved fills in the company, the role and the address', WIDE, async (page) => {
+      await go('applications')(page)
+      await page.click(q('applications-new'))
+      await page.setInputFiles(q('add-application-posting-file'), { name: 'job.html', mimeType: 'text/html', buffer: Buffer.from(PAGE) })
+      await page.waitForFunction(() => document.querySelector('[data-test="add-application-company"]').value !== '')
+      await calm(page)
+    }],
+  ]],
+  ['The cover letter', 'It belongs to its application and looks like the resume that goes with it. Both can go into one PDF, and what you sent is kept as it was.', [
+    ['letter', 'An application with its cover letter, and the page of it at the right', WIDE, go('application/a_blue/letter')],
+  ]],
+  ['The posting and the history', 'The posting is kept, because it is taken down when the job is given away. The history holds what happened and what is still to come.', [
+    ['posting', 'The job posting as it stood on its page', WIDE, go('application/a_blue/posting')],
+    ['history', 'An interview that is to come, and what has been so far, in the dark theme', { ...WIDE, height: 760, dark: true }, go('application/a_blue/history')],
+  ]],
+  ['Skills, and about you', 'Skills stand by their groups. Your name, the ways to reach you and your summaries are kept once, too.', [
+    ['skills', 'The skills by their groups', { ...WIDE, height: 760 }, go('history/skills')],
+    ['about', 'Name, headline, ways to reach the person, and two summaries', { ...WIDE, height: 760 }, go('me')],
+  ]],
+  ['The beginning', 'A new file says how to begin.', [
+    ['start', 'An empty file, with buttons for the name and the latest job', { ...WIDE, height: 560, empty: true }, go('resumes')],
+  ]],
+  ['Where it is saved', 'Into the file on your disk. A copy can be kept in step on Dropbox, Google Drive, Nextcloud, S3 storage or a WebDAV server.', [
+    ['file-menu', 'The file menu of a connected page', { ...WIDE, height: 760 }, async (page) => {
+      await go('resumes')(page)
+      await page.click(q('file-chip'))
+    }],
+  ]],
+  ['On a phone', 'Everything is there, and nothing is wider than the screen.', [
+    ['phone', 'A resume on a phone', PHONE, go('resume/r_back')],
+    ['phone-ticks', 'What stands on it, to be ticked', PHONE, go('resume/r_back/content')],
+    ['phone-applications', 'The applications on a phone', PHONE, go('applications')],
+  ]],
+]
+
+const browser = await launch()
+/** The picture as WebP, a fifth of the size of the PNG. The browser converts it. */
+async function webp(page, png) {
+  const url = await page.evaluate(async (data) => {
+    const img = new Image()
+    img.src = 'data:image/png;base64,' + data
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
+    canvas.getContext('2d').drawImage(img, 0, 0)
+    return canvas.toDataURL('image/webp', 0.9)
+  }, png.toString('base64'))
+  if (!url.startsWith('data:image/webp')) throw new Error('this browser cannot write WebP')
+  return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')
+}
+async function shot([name, , { width, height, dark = false, phone = false, empty = false }, act]) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce', ...(phone ? { hasTouch: true, isMobile: true } : {}) })
+  ctx.setDefaultTimeout(15000)
+  await ctx.clock.setFixedTime(NOW)
+  const from = empty ? emptyFile : file
+  const page = await openApp(ctx, 'file://' + from, { view: 'board', init: link(from) })
+  await page.waitForSelector(q('app-screen'))
+  try {
+    await act(page)
+  } catch (err) {
+    throw new Error(name + ': ' + err.message)
+  }
+  await page.waitForTimeout(500)
+  const png = await page.screenshot()
+  if (page.errors.length) throw new Error(name + ': ' + page.errors.join('\n'))
+  const blank = await ctx.newPage()
+  fs.writeFileSync(path.join(OUT, name + '.webp'), await webp(blank, png))
+  await ctx.close()
+}
+function readme() {
+  const lines = ['<!-- Made by tests/app/screenshots.mjs: change the words and the list of pictures there. -->', '', '# Screenshots', '', 'The person and the companies in the pictures are made up. [Back to Resume](../../../README.md)', '']
+  for (const [title, words, shots] of GALLERY) {
+    lines.push('## ' + title, '', words, '')
+    const phones = shots.every(([, , size]) => size.phone)
+    const img = ([name, alt]) => '<img src="' + name + '.webp" width="' + (phones ? 250 : 860) + '" alt="' + alt + '">'
+    if (phones) lines.push(shots.map(img).join(' '), '')
+    else for (const one of shots) lines.push(img(one), '')
+  }
+  return lines.join('\n').trimEnd() + '\n'
+}
+try {
+  fs.mkdirSync(OUT, { recursive: true })
+  const wanted = process.argv.slice(2)
+  const all = GALLERY.flatMap(([, , shots]) => shots)
+  const some = all.filter(([name]) => !wanted.length || wanted.includes(name))
+  for (let k = 0; k < some.length; k += 5) await Promise.all(some.slice(k, k + 5).map(shot))
+  // a picture that is no longer in the list goes, too
+  for (const name of fs.readdirSync(OUT)) if (name.endsWith('.webp') && !all.some(([one]) => one + '.webp' === name)) fs.rmSync(path.join(OUT, name))
+  fs.writeFileSync(path.join(OUT, 'README.md'), readme())
+} finally {
+  await browser.close()
+  fs.rmSync(temp, { recursive: true, force: true })
+}
+for (const name of fs.readdirSync(OUT)) console.log(path.join('docs/app/screenshots', name), fs.statSync(path.join(OUT, name)).size, 'bytes')
