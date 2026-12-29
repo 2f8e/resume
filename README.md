@@ -1,0 +1,34 @@
+# Resume
+
+Your work history in one HTML file that saves into itself, and as many resumes from it as you need. It works offline, and needs no server and no account.
+
+- **Write everything down once.** Jobs, education, projects, certificates and more, each with its bullet points and any details worth keeping: the team, the tools, the budget. What is only for you, such as a salary, can be marked so. It can never stand on a resume, and neither can your notes.
+- **Make a resume for each job you apply for.** Tick what belongs on it, down to the single bullet point, detail and skill. Give it its own headline and summary, and begin a new one like an old one. Correct a job once, and it is correct on all of them.
+- **Choose how it looks.** Five templates, eight colours, US Letter or A4, the order of the sections. It can be made to fit one page or two. The preview beside your ticks is what is printed.
+- **Save it as a PDF**, print it, or take it as text for a form that wants it typed in. The PDF holds real text that application systems can read, and its links can be pressed.
+
+## Get it
+
+Download `resume.html` from the newest of the [releases](https://github.com/2f8e/resume/releases) and open it. In Chrome and Edge it saves into that file; in other browsers you save by downloading a copy.
+
+**The file holds everything, your private notes too.** For somebody else, use "Save as PDF" and send that.
+
+**New versions:** Resume asks GitHub twice a day whether there is one, and says nothing about you when it does. When there is one, a notice offers it. "Update" puts the new app into your file and leaves what you wrote as it is. To look yourself, or to switch it off: Settings, "About and updates".
+
+## From the command line
+
+With Node, from the sources:
+
+```sh
+node tools/build.mjs        # writes dist/resume.html
+node tools/planfile.mjs new me.html --name "My resume" --from dist/resume.html
+node tools/planfile.mjs job me.html Engineer --at "Example Shop" --from 2021-03 --to now
+node tools/planfile.mjs point me.html "Example Shop" "Made the search four times faster"
+node tools/planfile.mjs show me.html
+node tools/planfile.mjs pdf me.html --resume "Backend jobs"
+node tools/test.mjs         # builds, then runs the tests
+```
+
+How it is meant to work: [docs/app/SPEC.md](docs/app/SPEC.md). It is built on the same skeleton as [Planfile](https://github.com/2f8e/planfile) and [Freelancer](https://github.com/2f8e/freelancer).
+
+MIT licence.

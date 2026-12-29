@@ -1,0 +1,195 @@
+// One job, school, project or anything else of somebody's history: everything there is to say about it, whether or not a
+// resume says it.
+import { add, addPoints, show } from '../parts/resume-actions.js'
+import { isBackwards } from '../parts/resume-dates.js'
+import { detailsOf, isOn, KIND, pointsOf, titleOfEntry, whenOf } from '../parts/resume-read.js'
+import { button, h } from '../shell/dom.js'
+import { openFields, openForm } from '../shell/forms.js'
+import { emptyBox, initials, recordCheck, recordField } from '../shell/pieces.js'
+import { recordPage } from '../shell/recordpage.js'
+import { createRows, keepPlace } from '../shell/rows.js'
+import { count, rowMenu, tick, whenField } from './common.js'
+import { KIND_OPTIONS, newResume } from './make.js'
+import { copyEntry, MORE, removeEntry, resumesWith } from './work.js'
+
+const homeOf = (kind) => 'history/' + (MORE.includes(kind) ? 'more' : kind)
+// What is worth writing down about a job; the last ones are nobody else's business
+const LABELS = [['Team', 'How many, and who'], ['Tools', 'What you worked with'], ['Budget', ''], ['Reported to', ''], ['Hours', 'Full time, 20 hours a week']]
+const OWN = [['Salary', ''], ['Reason for leaving', ''], ['Reference', 'Who speaks for you, and how to reach them']]
+
+export function newDetail(ctx, entry) {
+  const { store } = ctx
+  const used = () => Array.from(new Set(store.list('detail').map((rec) => store.value(rec, 'label'))))
+  const options = () => {
+    const usual = [...LABELS, ...OWN].map(([label, line]) => ({ id: label, label, line }))
+    return [...usual, ...used().filter((label) => !usual.some((one) => one.label.toLowerCase() === label.toLowerCase())).map((label) => ({ id: label, label }))]
+  }
+  openForm(ctx, {
+    test: 'add-detail', title: 'New detail', submit: 'Add', intro: 'Anything worth keeping. A resume shows it only when you tick it there.',
+    fields: [
+      { id: 'label', label: 'What is it about?', kind: 'pick', options, create: (text) => '\u201c' + text + '\u201d', required: 'Say what it is about: Team, Tools, \u2026', placeholder: 'Team, Tools, Salary, \u2026' },
+      { id: 'value', label: 'What about it', kind: 'long' },
+      { id: 'own', label: 'Only for me: it can never stand on a resume', kind: 'check' },
+    ],
+    told: ({ label, own }) => (label && !own && OWN.some(([name]) => name === label.label) ? 'Something like this is mostly kept for oneself.' : ''),
+    run: ({ label, value, own }) => void add(store, 'detail', { entry, label: label.create || label.label, value, own: own === true }),
+  })
+}
+function openDetail(ctx, id) {
+  const { store } = ctx
+  openFields(ctx, id, {
+    test: 'edit-detail', title: 'Detail',
+    fields: [{ field: 'label', label: 'What it is about', keep: true, test: 'edit-detail-label' }, { field: 'value', label: 'What about it', long: true, test: 'edit-detail-value' }, recordCheck(ctx, { id: () => id, field: 'own', label: 'Only for me: it can never stand on a resume', test: 'edit-detail-own', what: 'who sees it' })],
+    remove() {
+      store.tx('Delete detail', (t) => t.remove(id))
+      ctx.sayUndo('Detail deleted', 'detail')
+    },
+  })
+}
+
+export function mountEntry(ctx, at) {
+  const { store } = ctx
+  const id = () => at.id
+  const kindNow = () => store.value(store.get(at.id), 'kind')
+  const words = () => KIND[kindNow()]
+
+  function mountWrite() {
+    const fields = [
+      recordField(ctx, { id, field: 'org', label: words().org, test: 'entry-org' }),
+      recordField(ctx, { id, field: 'place', label: 'Place', placeholder: 'Town, or Remote', test: 'entry-place' }),
+      recordField(ctx, { id, field: 'start', label: 'From', test: 'entry-start', ...whenField(false) }),
+      recordField(ctx, { id, field: 'end', label: 'To', test: 'entry-end', ...whenField(true) }),
+      recordField(ctx, { id, field: 'link', label: 'Link', placeholder: 'example.com', test: 'entry-link' }),
+    ]
+    const about = recordField(ctx, { id, field: 'about', label: 'In a sentence or two', long: true, placeholder: 'What the company does, or what this was about. It stands above the bullet points.', test: 'entry-about' })
+    const note = recordField(ctx, { id, field: 'note', label: 'Your own notes', long: true, placeholder: 'Names, numbers, stories for an interview. They never stand on a resume.', test: 'entry-note' })
+
+    const rows = createRows(store)
+    const list = h('ul', { class: 'rs-lines', test: 'points' })
+    const pointRow = (rec) => {
+      const text = recordField(ctx, { id: () => rec.id, field: 'text', label: 'Bullet point', quiet: true, long: true, oneLine: true, keep: true, test: 'point-text' })
+      const menu = rowMenu(ctx, { test: 'point-menu', label: 'More about this bullet point', rec: () => rec, siblings: () => pointsOf(store, at.id), remove: () => ctx.act('Delete bullet point', () => {
+        store.tx('Delete bullet point', (t) => t.remove(rec.id))
+        ctx.sayUndo('Bullet point deleted', 'point')
+      }) })
+      const el = h('li', { class: 'rs-line pf-quiet-field', test: 'point', id: rec.id }, text.el, menu)
+      return { el, paint() {
+        text.paint()
+        menu.hidden = ctx.frozen()
+      } }
+    }
+    // Enter adds it and stays for the next one; several pasted lines are several points
+    const fresh = h('textarea', { class: 'pf-input', test: 'point-new', rows: '1', placeholder: 'One in each line', 'aria-label': 'New bullet point', onkeydown: (event) => {
+      if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
+      event.preventDefault()
+      take()
+    } })
+    const take = () => ctx.act('Add bullet point', () => {
+      if (!fresh.value.trim()) return
+      addPoints(store, at.id, fresh.value)
+      fresh.value = ''
+      fresh.focus()
+    })
+    const adder = h('div', { class: 'rs-new' }, fresh, button('Add', { class: 'pf-btn', test: 'point-add', onclick: () => take() }))
+
+    const facts = h('ul', { class: 'rs-facts', test: 'details' })
+    const detailRow = (rec) => {
+      const label = h('span', { class: 'rs-fact-label' })
+      const value = h('span', { class: 'rs-fact-value' })
+      const own = h('span', { class: 'pf-state', 'data-tone': 'plain', test: 'detail-own' }, 'Only for me')
+      const open = h('button', { type: 'button', class: 'rs-fact', test: 'detail', id: rec.id, onclick: () => openDetail(ctx, rec.id) }, label, value, own)
+      const menu = rowMenu(ctx, { test: 'detail-menu', label: 'More about this detail', rec: () => rec, siblings: () => store.children(at.id, 'detail'), more: () => [{ label: 'Change it', icon: 'pen', test: 'detail-change', run: () => openDetail(ctx, rec.id) }], remove: () => ctx.act('Delete detail', () => {
+        store.tx('Delete detail', (t) => t.remove(rec.id))
+        ctx.sayUndo('Detail deleted', 'detail')
+      }) })
+      return { el: h('li', { class: 'rs-fact-row' }, open, menu), paint(now) {
+        label.textContent = store.value(now, 'label')
+        value.textContent = store.value(now, 'value') || ''
+        own.hidden = store.value(now, 'own') !== true
+        menu.hidden = ctx.frozen()
+      } }
+    }
+    const newOne = button('New detail', { class: 'pf-btn', test: 'detail-new', icon: 'plus', onclick: () => newDetail(ctx, at.id) })
+    const none = h('p', { class: 'rs-dim', test: 'details-none' }, 'Team, tools, budget, salary, why you left: keep it here, one by one. Each resume shows the ones you tick, and what is only for you stays with you.')
+    const pointsHead = h('h2')
+    const orgWords = fields[0].el.querySelector('.pf-field-label')
+    const el = h('div', { class: 'pf-stack' },
+      h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-pair' }, fields.map((one) => one.el)), about.el),
+      h('section', { class: 'pf-card' }, pointsHead, list, adder),
+      h('section', { class: 'pf-card' }, h('header', { class: 'rs-part-head' }, h('h2', null, 'Details'), newOne), none, facts),
+      h('section', { class: 'pf-card' }, note.el))
+    const settle = keepPlace(ctx, el, 'li')
+    return { el, paint() {
+      for (const one of [...fields, about, note]) one.paint()
+      orgWords.textContent = words().org // it may have become something else since
+      pointsHead.textContent = words().points
+      rows.arrange(list, pointsOf(store, at.id).map((rec) => rows.of(rec, pointRow)))
+      const details = store.children(at.id, 'detail')
+      rows.arrange(facts, details.map((rec) => rows.of(rec, detailRow)))
+      list.hidden = list.children.length === 0
+      facts.hidden = details.length === 0
+      none.hidden = details.length > 0
+      adder.hidden = ctx.frozen()
+      newOne.hidden = ctx.frozen()
+      rows.sweep()
+      settle()
+    } }
+  }
+
+  /** Beside it: the resumes it stands on. */
+  function mountOn() {
+    const rows = createRows(store)
+    const list = h('ul', { class: 'rs-ticks', test: 'entry-resumes' })
+    const row = ({ id: resume }) => {
+      const box = tick(ctx, {
+        test: 'on-resume', id: resume, strong: true,
+        read() {
+          const rec = store.get(resume)
+          const entry = store.get(at.id)
+          const on = isOn(store, rec, entry)
+          const all = pointsOf(store, at.id)
+          const shown = all.filter((one) => isOn(store, rec, one)).length
+          const details = detailsOf(store, at.id).filter((one) => isOn(store, rec, one)).length
+          return { on, label: store.value(rec, 'name'), line: on ? [all.length ? shown + ' of ' + count(all.length, 'bullet point', 'bullet points') : '', details ? count(details, 'detail', 'details') : ''].filter(Boolean).join(', ') : '' }
+        },
+        set: (on) => ctx.act('Change resume', () => show(store, resume, store.get(at.id), on)),
+      })
+      const open = button('', { class: 'pf-icon-btn', test: 'on-resume-open', icon: 'right', label: 'Open this resume', onclick: () => ctx.go('resume/' + resume) })
+      return { el: h('li', { class: 'rs-tick-row' }, box.el, open), paint: () => box.paint() }
+    }
+    const none = emptyBox({ text: 'There is no resume yet.', actions: [{ label: 'New resume', icon: 'plus', test: 'on-new', run: () => newResume(ctx) }] })
+    return {
+      el: h('section', { class: 'pf-card' }, h('h2', null, 'On these resumes'), list, none),
+      paint() {
+        const all = store.list('resume').filter((rec) => store.value(rec, 'archived') !== true || isOn(store, rec, store.get(at.id)))
+        rows.arrange(list, all.map((rec) => rows.of(rec, row)))
+        list.hidden = all.length === 0
+        none.hidden = all.length > 0
+        rows.sweep()
+      },
+    }
+  }
+
+  return recordPage(ctx, at, {
+    test: 'entry-page', what: words().one.toLowerCase(), name: 'title',
+    up: (rec) => ({ label: MORE.includes(store.value(rec, 'kind')) ? 'More' : store.value(rec, 'kind') === 'job' ? 'Jobs' : KIND[store.value(rec, 'kind')].section, path: homeOf(store.value(rec, 'kind')) }),
+    state: () => null,
+    mark: (rec) => ({ text: initials(store.value(rec, 'org') || store.value(rec, 'title')), colour: 0 }),
+    facts: (rec) => [{ icon: 'folder', text: store.value(rec, 'org') }, { icon: 'calendar', text: whenOf(store, rec) }].filter((one) => one.text),
+    next: (rec) => (isBackwards(store.value(rec, 'start'), store.value(rec, 'end')) ? { text: 'It ends before it begins. Look at the two dates.', tone: 'warn' } : null),
+    tabs: [
+      { id: 'write', label: 'All about it', state: () => null, mount: mountWrite },
+      { id: 'on', label: 'On resumes', aside: true, state: (rec) => ({ word: String(resumesWith(store, rec.id).length), tone: 'plain' }), mount: mountOn },
+    ],
+    first: () => 'write',
+    menu: (rec) => [
+      { label: 'What it is\u2026', icon: 'tag', test: 'entry-kind', run: () => openForm(ctx, { test: 'change-kind', title: 'What is it?', submit: 'Change it', fields: [{ id: 'kind', label: titleOfEntry(store, rec), kind: 'choice', value: store.value(rec, 'kind'), options: KIND_OPTIONS.map(([one, label]) => ({ id: one, label })) }], run: ({ kind }) => void store.tx('Change what it is', (t) => t.update(rec.id, { kind })) }) },
+      { label: 'Copy', icon: 'copy', test: 'entry-copy', run: () => ctx.act('Copy entry', () => copyEntry(ctx, rec.id)) },
+      { label: 'Delete', icon: 'trash', danger: true, test: 'entry-delete', run: () => ctx.act('Delete entry', () => {
+        const path = homeOf(kindNow())
+        ctx.go(path)
+        removeEntry(ctx, rec.id)
+      }) },
+    ],
+  })
+}

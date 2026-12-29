@@ -1,0 +1,34 @@
+# The whole suite (tools/test.mjs), on every push and pull request. release.yml runs it before it publishes.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install playwright-core and Chromium outside the repository
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright-core@1.66.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install --with-deps chromium
+      - name: Install pdftotext, which reads the PDFs back
+        run: sudo apt-get update -q && sudo apt-get install -yq poppler-utils
+      - name: Build, and check the build
+        run: node tools/build.mjs --check
+      - name: Test
+        env:
+          PLANFILE_PLAYWRIGHT: ${{ runner.temp }}/pw/node_modules
+          PLANFILE_SLOWER: 2 # a shared machine, slower than a desk computer
+        run: node tools/test.mjs --jobs 2 --timeout 300

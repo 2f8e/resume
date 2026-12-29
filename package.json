@@ -1,0 +1,12 @@
+{
+  "name": "resume",
+  "version": "2026.12.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "A person's work history, and the resumes made from it as PDFs, in one HTML file that saves itself",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/test.mjs"
+  }
+}

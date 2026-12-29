@@ -1,0 +1,148 @@
+// What a resume is made of, without a browser: dates, what stands on it, what never does, and its pages.
+import { suite } from '../../lib/assert.mjs'
+import { createClock } from '../../../src/core/clock.js'
+import { emptyData } from '../../../src/core/format.js'
+import { createStore } from '../../../src/core/store.js'
+import { SCHEMA } from '../../../src/core/version.js'
+import { readFileSync } from 'node:fs'
+import { add, addPoints, addResume, addSkills, moveSection, show, showAll } from '../../../src/parts/resume-actions.js'
+import { isBackwards, newestFirst, readWhen, showWhen, stretchWords } from '../../../src/parts/resume-dates.js'
+import { COLOURS, layOut, LOOKS } from '../../../src/parts/resume-layout.js'
+import { contentOf, entriesOf, fileName, groupsOf, orderOf, reachOf, textOf, webOf } from '../../../src/parts/resume-read.js'
+import { ACCENTS, TEMPLATES } from '../../../src/parts/resume.js'
+import { pdfOf } from '../../../src/parts/pdf.js'
+import { PERSON, SAMPLE } from '../sample.mjs'
+
+const t = suite('resume')
+const now = () => Date.UTC(2026, 11, 29)
+let seed = 7
+const fresh = () => createStore({ data: emptyData(SCHEMA), clock: createClock({ now, client: 'aaaa' }), now, rand: () => ((seed = (seed * 48271) % 2147483647) / 2147483647) })
+/** The sample, as a store. */
+function sample() {
+  const store = fresh()
+  store.tx('Sample', (tx) => {
+    tx.update('ws', PERSON.fields)
+    for (const one of SAMPLE) tx.create(one.type, one.fields, one.id ? { id: one.id } : undefined)
+  })
+  return store
+}
+const words = (sheet) => sheet.pages.map((page) => page.ops.filter((op) => op.text).map((op) => op.text).join(' ')).join(' ')
+const set = (store, id, patch) => store.tx('Change', (tx) => tx.update(id, patch))
+
+// ---- dates ----
+for (const [text, value] of [['Mar 2021', '2021-03'], ['march 2021', '2021-03'], ['3/2021', '2021-03'], ['2021-03', '2021-03'], ['2021-3-14', '2021-03'], ['2021', '2021'], ['Sept. 2019', '2019-09']]) t.eq(readWhen(text).value, value, 'reads "' + text + '"')
+t.eq([readWhen('now', { now: true }).value, readWhen('Present', { now: true }).value, !!readWhen('now').problem], ['now', 'now', true], 'now is an end and no beginning')
+t.eq(['13/2021', 'soon', '21', '1/21', '2021-13'].map((text) => !!readWhen(text).problem), [true, true, true, true, true], 'what is no month is asked for again')
+t.eq([showWhen('2021-03'), showWhen('2021-03', 'year'), stretchWords('2021-03', 'now'), stretchWords('2021-03', '2021-11', 'year'), stretchWords(null, '2019')], ['Mar 2021', '2021', 'Mar 2021 \u2013 Present', '2021', '2019'], 'dates as they are printed')
+t.eq([isBackwards('2021-03', '2020'), isBackwards('2021-03', '2021'), isBackwards('2021', 'now'), isBackwards('2021-03', '2021-02')], [true, false, false, true], 'an end before the beginning')
+t.eq([{ start: '2015', end: '2017' }, { start: null }, { start: '2021-03', end: 'now' }, { start: '2017-06', end: '2021-02' }].sort(newestFirst).map((one) => one.start), ['2021-03', '2017-06', '2015', null], 'the newest first, what has no date last')
+
+// ---- addresses ----
+t.eq(webOf('https://www.example.com/'), { text: 'example.com', link: 'https://www.example.com/' }, 'an address without what nobody reads')
+t.eq([webOf('javascript:alert(1)'), webOf('just words'), webOf('data:text/html,x')], [null, null, null], 'what is no address of the web is none')
+t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, reachOf('email', 'a@example.com').link, reachOf('phone', '+1 (555) 010-0142').link, reachOf('place', 'Portland').link], ['linkedin.com/in/robin-s', 'https://github.com/robin', 'mailto:a@example.com', 'tel:+15550100142', null], 'ways to reach somebody')
+
+// ---- what stands on a resume ----
+{
+  const store = sample()
+  const content = () => contentOf(store, store.get('r_back'))
+  t.eq(content().sections.map((one) => one.id), ['summary', 'job', 'project', 'education', 'skills'], 'only sections with something in them')
+  t.eq(content().sections[1].entries[0].points.length, 3, 'three of four points')
+  t.ok(!JSON.stringify(content()).includes('on-call handbook'), 'what is not ticked is not there')
+  t.ok(!JSON.stringify(content()).match(/142,000|leap second|Bluelamp|Dana/), 'nor notes, details of one\u2019s own or whom it is for')
+  // even when a list names one, by hand or because it became private later
+  set(store, 'r_back', { details: ['d_h1', 'd_h2', 'd_h3'] })
+  t.eq(content().sections[1].entries[0].details.map((one) => one.label), ['Team', 'Tools'], 'a detail that is only for the person never stands on it')
+  set(store, 'd_h1', { own: true })
+  t.eq(content().sections[1].entries[0].details.map((one) => one.label), ['Tools'], 'also when it becomes so later')
+  t.ok(!/142,000|leap second|Dana/.test(textOf(content()) + textOf(content(), true) + words(layOut(content())) + pdfOf(layOut(content()), { title: '', author: '', at: '2026-12-29T00:00:00.000Z' })), 'and it is in no text, page or PDF')
+  t.eq(fileName(store, store.get('r_back')), 'Robin Sample, resume, Bluelamp Data', 'the name of its file')
+  set(store, 'r_back', { headline: 'Backend engineer', noPlaces: true, dates: 'year' })
+  t.eq([content().headline, content().sections[1].entries[0].place, content().sections[1].entries[1].when], ['Backend engineer', '', '2017 \u2013 2021'], 'its own headline, no places, only years')
+  t.eq(contentOf(store, store.get('r_lead')).headline, 'Software engineer', 'another resume keeps the usual headline')
+  store.tx('Delete', (tx) => tx.remove('e_harbor'))
+  t.eq(content().sections.find((one) => one.id === 'job').entries.length, 2, 'what is deleted is gone from it')
+  store.tx('Delete', (tx) => tx.remove('s_back'))
+  t.eq(content().sections[0].id, 'job', 'a deleted summary leaves no empty section')
+}
+
+// ---- ticking ----
+{
+  const store = sample()
+  const lead = () => store.get('r_lead')
+  show(store, 'r_lead', store.get('e_tide'), true)
+  t.eq([lead().entries.includes('e_tide'), lead().points.includes('p_tide1'), lead().points.includes('p_tide2')], [true, true, true], 'a job that comes without a point brings its points')
+  show(store, 'r_lead', store.get('p_tide1'), false)
+  show(store, 'r_lead', store.get('e_tide'), false)
+  show(store, 'r_lead', store.get('e_tide'), true)
+  t.eq([lead().points.includes('p_tide1'), lead().points.includes('p_tide2')], [false, true], 'taken off and put back, it is as it was chosen')
+  store.undo()
+  t.ok(!lead().entries.includes('e_tide'), 'a tick is one step of undo')
+  showAll(store, 'r_lead', store.list('skill'), false)
+  t.eq(store.value(lead(), 'skills'), [], 'none of the skills')
+  t.eq(store.get('r_back').skills.length, 7, 'another resume is as it was')
+}
+
+// ---- what is new ----
+{
+  const store = sample()
+  const job = add(store, 'entry', { kind: 'job', title: 'Consultant' })
+  const [point] = addPoints(store, job, 'Did it')
+  const own = add(store, 'detail', { entry: job, label: 'Salary', value: '1', own: true })
+  const at = (id, field, one) => store.get(id)[field].includes(one)
+  t.eq([at('r_back', 'entries', job), at('r_back', 'points', point), at('r_back', 'details', own)], [true, true, false], 'a resume that grows takes what is new, but nothing private')
+  t.eq([at('r_lead', 'entries', job), at('r_lead', 'points', point)], [false, false], 'the others stay as they were sent')
+  t.eq(addPoints(store, job, '- One\n\u2022 Two\n\n3. Three\n2019 was a good year').map((id) => store.get(id).text), ['One', 'Two', 'Three', '2019 was a good year'], 'pasted lines are points, without their marks')
+  t.eq(addSkills(store, 'Rust, go; Rust\nLua', 'Languages').map((id) => store.get(id).name), ['Rust', 'Lua'], 'skills at once, none twice')
+  t.eq(groupsOf(store).map((one) => one.name + ' ' + one.skills.length), ['Languages 6', 'Tools 4', 'Spoken 1'], 'skills by their groups')
+  const like = addResume(store, { from: 'r_lead', name: 'Like it' })
+  t.eq([store.get(like).points, store.value(store.get(like), 'template'), store.value(store.get(like), 'company')], [store.get('r_lead').points, 'classic', store.value(store.get('r_lead'), 'company')], 'a resume like another')
+  const all = store.get(addResume(store, { name: 'All' }))
+  t.eq([all.entries.length, all.points.length, store.value(all, 'details').length], [entriesOf(store).length, store.list('point').length, 0], 'a new one begins with everything but the details')
+}
+
+// ---- the order of the sections ----
+{
+  const store = sample()
+  moveSection(store, 'r_back', 'skills', -1)
+  t.eq(contentOf(store, store.get('r_back')).sections.map((one) => one.id), ['summary', 'job', 'project', 'skills', 'education'], 'a section goes before the one that is seen above it')
+  set(store, 'r_back', { order: ['skills', 'nonsense', 'skills'] })
+  t.eq([orderOf(store, store.get('r_back')).length, orderOf(store, store.get('r_back'))[0]], [10, 'skills'], 'an order somebody wrote by hand does no harm')
+  for (const order of ['x', { a: 1 }, 5]) {
+    set(store, 'r_back', { order })
+    t.eq(orderOf(store, store.get('r_back'))[0], 'summary', 'nor does ' + JSON.stringify(order))
+  }
+}
+
+// ---- pages ----
+{
+  const store = sample()
+  const base = contentOf(store, store.get('r_back'))
+  const long = { ...base, sections: base.sections.map((one) => (one.id === 'job' ? { ...one, entries: Array.from({ length: 5 }, () => one.entries).flat() } : one)) }
+  for (const template of TEMPLATES) for (const paper of ['letter', 'a4']) {
+    const sheet = layOut({ ...long, template, paper })
+    const inside = sheet.pages.every((page) => page.ops.every((op) => op.rule || (op.x >= 0 && op.x + op.w <= sheet.width - 20 && op.y > 0 && op.y < sheet.height - 10)))
+    t.ok(sheet.pages.length > 1 && inside, template + ' on ' + paper + ': everything stands on its pages')
+    const text = words(sheet).replace(/\s+/g, ' ')
+    t.eq(['Robin Sample', 'robin@example.com', 'Puddle', '110', 'Kafka', 'Northfir'].filter((one) => !text.includes(one)), [], template + ' on ' + paper + ': and all of it is there')
+  }
+  t.eq(TEMPLATES.filter((one) => !LOOKS[one]).concat(ACCENTS.filter((one) => !COLOURS[one])), [], 'every template has a name, every accent a colour')
+  const css = readFileSync(new URL('../../../src/css/app.css', import.meta.url), 'utf8')
+  t.eq(ACCENTS.filter((one) => !css.includes('[data-ink="' + one + '"] { background: ' + COLOURS[one])), [], 'the buttons have the colours of the paper')
+  // a job more until it no longer fits one page as it is
+  const job = base.sections.find((one) => one.id === 'job')
+  const with_ = (n) => ({ ...base, template: 'classic', sections: base.sections.map((one) => (one.id === 'job' ? { ...one, entries: [...job.entries, ...Array.from({ length: n }, () => ({ ...job.entries[2], points: ['One line'] }))] } : one)) })
+  let n = 0
+  while (layOut(with_(n)).pages.length === 1) n++
+  const fitted = layOut({ ...with_(n), fit: 'one' })
+  t.eq([fitted.pages.length, fitted.smaller, fitted.over], [1, true, false], 'a little too much is made to fit one page')
+  const sizes = fitted.pages[0].ops.filter((op) => op.text).map((op) => op.size)
+  t.ok(Math.min(...sizes) >= 7.9, 'and stays large enough to read :: ' + Math.min(...sizes))
+  const over = layOut({ ...long, fit: 'one' })
+  t.eq([over.over, over.smaller], [true, false], 'far too much is said, not shrunk')
+  t.eq([layOut({ ...base, name: 'Łukasz 山田' }).pages[0].foreign, layOut(base).pages[0].foreign], [true, false], 'letters a small PDF lacks are noticed')
+  const bare = { ...base, name: '', headline: '', contacts: [], sections: [] }
+  t.eq(TEMPLATES.map((template) => layOut({ ...bare, template }).pages.length), [1, 1, 1, 1, 1], 'an empty resume is an empty page and no error')
+  t.eq(layOut({ ...base, contacts: [{ kind: 'website', text: 'x'.repeat(300), link: null }] }).pages.length, 1, 'nor is a word without an end')
+}
+t.done()

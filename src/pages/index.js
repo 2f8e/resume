@@ -1,0 +1,51 @@
+// The screen of Resume (docs/PARTS.md, docs/app/SPEC.md): its places, what "New" makes and what "Search" finds.
+import { KIND, reachOf, whenOf } from '../parts/resume-read.js'
+import { mountDiagnostics } from '../shell/diagnostics.js'
+import { initials } from '../shell/pieces.js'
+import { FIRST_TABS, HISTORY_TAB, LAST_TABS, workspaceTab } from '../shell/settingspages.js'
+import { mountEntry } from './entry.js'
+import { mountMe } from './me.js'
+import { newContact, newEntry, newResume, newSkill, newSummary, openContact, openSkill, openSummary } from './make.js'
+import { mountResume } from './resume.js'
+import { forWhom, mountResumes } from './resumes.js'
+import { mountSkills } from './skills.js'
+import { MORE, mountWork } from './work.js'
+
+const of = (ctx, rec, field) => ctx.store.value(rec, field) || ''
+const parentOf = (ctx, rec) => ctx.store.get(ctx.store.value(rec, 'entry'))
+const inEntry = { line: (ctx, rec) => of(ctx, parentOf(ctx, rec), 'title'), path: (ctx, rec) => 'entry/' + ctx.store.value(rec, 'entry') }
+
+export const SCREEN = {
+  pages: [
+    { id: 'resumes', label: 'Resumes', icon: 'file', words: 'cv curriculum vitae pdf print templates', mount: mountResumes },
+    { id: 'history', label: 'Experience', icon: 'folder', words: 'history career', views: [
+      { id: 'job', label: 'Jobs', icon: 'folder', words: 'work positions employment', mount: mountWork(['job']) },
+      { id: 'education', label: 'Education', icon: 'star', words: 'school university degree', mount: mountWork(['education']) },
+      { id: 'project', label: 'Projects', icon: 'board', words: 'portfolio', mount: mountWork(['project']) },
+      { id: 'more', label: 'More', icon: 'tag', words: 'certificates awards publications volunteering', mount: mountWork(MORE) },
+    ] },
+    { id: 'skills', label: 'Skills', icon: 'bolt', words: 'languages tools', mount: mountSkills },
+    { id: 'me', label: 'About you', icon: 'user', words: 'name contact email phone address summary headline', mount: mountMe },
+  ],
+  records: { resume: { page: 'resumes', mount: mountResume }, entry: { page: 'history', mount: mountEntry } },
+  make: [
+    { id: 'job', label: 'Job', icon: 'folder', run: (ctx) => newEntry(ctx) },
+    { id: 'resume', label: 'Resume', icon: 'file', run: (ctx) => newResume(ctx) },
+    { id: 'skill', label: 'Skills', icon: 'bolt', run: (ctx) => newSkill(ctx) },
+    { id: 'project', label: 'Project', icon: 'board', run: (ctx) => newEntry(ctx, 'project') },
+    { id: 'education', label: 'Education', icon: 'star', run: (ctx) => newEntry(ctx, 'education') },
+    { id: 'summary', label: 'Summary', icon: 'text', run: (ctx) => newSummary(ctx) },
+    { id: 'contact', label: 'A way to reach you', icon: 'mail', run: (ctx) => newContact(ctx) },
+  ],
+  find: {
+    resume: { icon: 'file', fields: ['name', 'company', 'role', 'note'], line: (ctx, rec) => forWhom(ctx.store, rec) },
+    entry: { icon: 'folder', fields: ['title', 'org', 'place', 'about', 'note'], mark: (ctx, rec) => ({ text: initials(of(ctx, rec, 'org') || of(ctx, rec, 'title')), colour: 0 }), line: (ctx, rec) => [KIND[ctx.store.value(rec, 'kind')].one, of(ctx, rec, 'org'), whenOf(ctx.store, rec)].filter(Boolean).join(' \u00b7 ') },
+    point: { icon: 'text', fields: ['text'], ...inEntry },
+    detail: { icon: 'tag', fields: ['label', 'value'], ...inEntry },
+    skill: { icon: 'bolt', fields: ['name', 'group'], line: (ctx, rec) => of(ctx, rec, 'group'), path: () => 'skills', open: (ctx, rec) => openSkill(ctx, rec.id) },
+    contact: { icon: 'mail', fields: ['value'], line: (ctx, rec) => reachOf(ctx.store.value(rec, 'kind'), of(ctx, rec, 'value')).text, path: () => 'me', open: (ctx, rec) => openContact(ctx, rec.id) },
+    summary: { icon: 'text', fields: ['name', 'text'], path: () => 'me', open: (ctx, rec) => openSummary(ctx, rec.id) },
+  },
+  tabs: [...FIRST_TABS, workspaceTab(), HISTORY_TAB, ...LAST_TABS],
+  diagnostics: mountDiagnostics,
+}

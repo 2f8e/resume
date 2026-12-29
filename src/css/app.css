@@ -1,0 +1,108 @@
+/* The pages of Resume. What is not here is the skeleton's (shell.css, pieces.css). */
+.rs-part { display: flex; flex-direction: column; gap: 8px; }
+.rs-part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rs-part-head > h2 { margin: 0; font: 620 16px/24px var(--pf-font); }
+.rs-part > .rs-part-head { margin: 8px 4px 0; }
+.rs-dim { margin: 0; color: var(--pf-muted); overflow-wrap: anywhere; }
+.rs-link { min-height: 24px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--pf-accent); font: 550 13px/20px var(--pf-font); cursor: pointer; }
+.rs-link:hover:not(:disabled) { background: var(--pf-hover); }
+.rs-link:disabled { color: var(--pf-muted); cursor: default; }
+
+/* ---- one job: its points and its details ---- */
+.rs-lines, .rs-facts, .rs-ticks, .rs-entries, .rs-chips, .rs-order { margin: 0; padding: 0; list-style: none; }
+.rs-line { display: flex; align-items: flex-start; gap: 4px; }
+.rs-line::before { content: ''; flex: none; width: 5px; height: 5px; margin: 16px 4px 0 2px; border-radius: 50%; background: var(--pf-muted); }
+.rs-line > .pf-field { flex: 1; min-width: 0; }
+.pf-app .rs-line .pf-input:not(:focus) { background: transparent; box-shadow: none; }
+.pf-app .rs-line .pf-input:hover:not(:focus, [readonly]) { box-shadow: inset 0 0 0 1px var(--pf-line-strong); }
+.rs-new { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.rs-new > .pf-input { flex: 1; min-width: 0; }
+.rs-fact-row { display: flex; align-items: center; gap: 4px; }
+.rs-fact-row + .rs-fact-row { box-shadow: 0 -1px 0 var(--pf-line); }
+.rs-fact { display: grid; flex: 1; grid-template-columns: minmax(90px, 160px) minmax(0, 1fr) auto; gap: 4px 12px; min-width: 0; min-height: 40px; padding: 9px 8px; border: 0; border-radius: 10px; background: none; color: var(--pf-text); font: 400 14px/22px var(--pf-font); text-align: left; cursor: pointer; }
+.rs-fact:hover { background: var(--pf-hover); }
+.rs-fact-label { color: var(--pf-muted); overflow-wrap: anywhere; }
+.rs-fact-value { overflow-wrap: anywhere; white-space: pre-line; }
+
+/* ---- what is on a resume ---- */
+.rs-ticks { display: grid; gap: 2px 24px; }
+.rs-ticks-wide { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+.rs-tick-row { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+.rs-tick { flex: 1; align-items: flex-start; min-width: 0; padding: 5px 6px; border-radius: 8px; }
+.rs-tick:hover { background: var(--pf-hover); }
+.rs-tick > input { margin-top: 3px; }
+.rs-tick-words { display: flex; flex-direction: column; min-width: 0; }
+.rs-tick-label { font: 400 14px/22px var(--pf-font); overflow-wrap: anywhere; }
+.rs-tick-label[data-strong] { font-weight: 600; }
+.rs-tick > input:not(:checked) + .rs-tick-words > .rs-tick-label { color: var(--pf-muted); }
+.rs-tick-line { color: var(--pf-muted); font: 400 13px/20px var(--pf-font); overflow-wrap: anywhere; }
+.rs-entry + .rs-entry { margin-top: 8px; padding-top: 8px; box-shadow: 0 -1px 0 var(--pf-line); }
+.rs-under { padding: 2px 0 6px 24px; }
+.rs-under-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding-left: 6px; color: var(--pf-muted); font: 550 13px/20px var(--pf-font); }
+.rs-all { display: inline-flex; gap: 2px; }
+.rs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rs-chip { max-width: 100%; border-radius: 10px; background: var(--pf-slot); }
+.rs-summary { display: flex; flex-wrap: wrap; gap: 8px; }
+.rs-start { justify-content: flex-start; margin: 0; }
+
+/* ---- how it looks ---- */
+.rs-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 12px; }
+.rs-look { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; padding: 8px; border: 0; border-radius: 14px; background: var(--pf-slot); color: var(--pf-text); text-align: left; cursor: pointer; }
+.rs-look:hover:not(:disabled) { background: var(--pf-hover); }
+.rs-look[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--pf-accent); }
+.rs-thumb { display: block; max-height: 190px; margin-bottom: 6px; overflow: hidden; border-radius: 4px; pointer-events: none; }
+.rs-look-name { font: 600 14px/20px var(--pf-font); }
+.rs-look-line { color: var(--pf-muted); font: 400 12px/17px var(--pf-font); }
+.rs-inks { display: flex; flex-wrap: wrap; gap: 8px; }
+.rs-ink { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; color: #fff; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); }
+.rs-ink > .pf-i { opacity: 0; }
+.rs-ink[aria-pressed="true"] > .pf-i { opacity: 1; }
+.rs-ink[aria-pressed="true"] { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
+/* the same as COLOURS in src/parts/resume-layout.js: a test compares them */
+.rs-ink[data-ink="ink"] { background: #262625; }
+.rs-ink[data-ink="navy"] { background: #1f3a5f; }
+.rs-ink[data-ink="blue"] { background: #1b5e96; }
+.rs-ink[data-ink="teal"] { background: #0b636b; }
+.rs-ink[data-ink="green"] { background: #2b6138; }
+.rs-ink[data-ink="plum"] { background: #663673; }
+.rs-ink[data-ink="red"] { background: #98262a; }
+.rs-ink[data-ink="brown"] { background: #70431d; }
+.rs-order > li { display: flex; align-items: center; gap: 4px; min-height: 40px; }
+.rs-order > li + li { box-shadow: 0 -1px 0 var(--pf-line); }
+.rs-order > li > span { flex: 1; min-width: 0; }
+
+/* ---- the pages of a resume, on the screen and in print ---- */
+[data-test="resume-page"] .pf-aside { flex: 1 1 0; max-width: 620px; }
+.rs-outs { display: flex; flex-wrap: wrap; gap: 8px; }
+.rs-sheets { display: flex; flex-direction: column; gap: 16px; }
+.pf-app .rs-larger { display: none; }
+.rs-larger[aria-pressed="true"] { background: var(--pf-accent-soft); color: var(--pf-accent); }
+@media (min-width: 1100px) {
+  [data-test="resume-page"] .pf-aside { position: sticky; top: 12px; max-height: calc(100dvh - 104px); overflow: auto; } /* it stays in sight while somebody ticks further down */
+}
+@media (max-width: 760px) {
+  .pf-app .rs-larger { display: inline-flex; } /* a whole page on a phone is too small to read */
+  .rs-sheets.rs-large { overflow-x: auto; align-items: flex-start; }
+  .rs-large > .pf-paper { flex: none; width: 640px; }
+}
+@media (max-width: 480px) {
+  .rs-looks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .rs-fact { grid-template-columns: minmax(0, 1fr) auto; }
+  .rs-fact-value { grid-column: 1 / -1; grid-row: 2; }
+  .rs-under { padding-left: 12px; }
+}
+@media (pointer: coarse) {
+  .rs-link { min-width: 44px; min-height: 40px; }
+  .rs-tick { min-height: 40px; padding-block: 9px; }
+}
+.rs-print { display: none; }
+@page rs-letter { size: letter; margin: 0; }
+@page rs-a4 { size: A4; margin: 0; }
+@media print {
+  body:has(> .rs-print) > :not(.rs-print) { display: none; }
+  .rs-print { display: block; }
+  .rs-print[data-size="letter"] { page: rs-letter; }
+  .rs-print[data-size="a4"] { page: rs-a4; }
+  .rs-print .pf-paper { box-shadow: none; outline: 0; break-after: page; }
+  .rs-print .pf-paper:last-child { break-after: auto; }
+}

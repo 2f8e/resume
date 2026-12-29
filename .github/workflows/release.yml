@@ -1,0 +1,101 @@
+# Publishes a version, and only when somebody asks for it by its number (AGENTS.md, "A release"):
+#
+#   gh workflow run release.yml -f version=2026.12.1
+#
+# A push never publishes: changes are collected on main until together they are worth an update.
+# Without a number everything is tested and built, and nothing is published.
+#
+# A release is a tag v<version> on a commit that adds the built resume.html to the sources, and a GitHub release with the
+# same file attached. The attached file is for people. The app fetches the one under the tag (src/platform/updates.js),
+# because a page may not read a file attached to a release. main never holds the built file.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to publish, as it stands in package.json. Empty tests and builds only.
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # What can be wrong is said before the tests run, not after them.
+  asked:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Can this version be published?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ inputs.version }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          grep -Fqx "export const APP_VERSION = '$version'" src/core/version.js || { echo "::error::package.json says $version, src/core/version.js does not"; exit 1; }
+          node tools/release-notes.mjs "$version" > /dev/null
+          if [ -z "$ASKED" ]; then echo "::notice::No version was named: $version is tested and built, and not published."; exit 0; fi
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Only main is published"; exit 1; }
+          [ "$ASKED" = "$version" ] || { echo "::error::$ASKED was asked for, and this is $version"; exit 1; }
+          if gh release view "v$version" > /dev/null 2>&1; then echo "::error::v$version is released already. Raise the version to publish a new one."; exit 1; fi
+
+  test:
+    needs: asked
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    needs: [asked, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the tag and the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build, and check the build
+        run: |
+          node tools/build.mjs --check
+          node tools/build.mjs
+          sha256sum dist/resume.html
+      - name: Commit the built file under the tag
+        if: inputs.version != ''
+        run: |
+          TAG="v$VERSION"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            # an earlier run got this far: the file under the tag is the one to attach
+            git fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+            git show "$TAG:resume.html" > resume.html
+          else
+            cp dist/resume.html resume.html
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -f resume.html
+            git commit -q -m "Resume $TAG, built"
+            git tag "$TAG"
+            git push origin "refs/tags/$TAG"
+          fi
+      # Before the release is there: from then on every open copy offers it and fetches this file.
+      - name: Can a page fetch it?
+        if: inputs.version != ''
+        run: |
+          curl -fsSL --retry 8 --retry-delay 5 --retry-all-errors -o "$RUNNER_TEMP/fetched.html" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/v$VERSION/resume.html"
+          cmp "$RUNNER_TEMP/fetched.html" resume.html
+      - name: Release it
+        if: inputs.version != ''
+        run: |
+          node tools/release-notes.mjs "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" resume.html --verify-tag --latest --title "Resume $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

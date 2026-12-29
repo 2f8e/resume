@@ -1,0 +1,13 @@
+{
+ "takes": {
+  "pdf": {
+   "from": "skeleton",
+   "version": "2026.12.43",
+   "files": {
+    "src/parts/pdf-fonts.js": "e9b3fa5879c6f6aef77a868fe6cca9cbee89450a1bbea7612a40be3f939c5640",
+    "src/parts/pdf-text.js": "912a723ec89d2e2c20085a63430c18d87083e6e9720ae7e17b05c302f73aec8d",
+    "src/parts/pdf.js": "b0caf851b7a1c8413b172af86b5fcdf773dee2cedbec685c7f7eae2101c5d9d6"
+   }
+  }
+ }
+}
