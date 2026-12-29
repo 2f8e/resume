@@ -28,7 +28,7 @@ function entryCalled(store, name) {
 const when = (text, option, now) => {
   if (text === undefined) return undefined
   const got = readWhen(text, { now })
-  if (got.problem) throw usageError('--' + option + ' ' + JSON.stringify(oneLine(text)) + ' is no month or year, such as 2021-03 or 2021' + (now ? ', or now' : ''))
+  if (got.problem) throw usageError('--' + option + ' ' + JSON.stringify(oneLine(text)) + ' is no date, such as 2021-03 or 2021' + (now ? ', or now' : ''))
   return got.value
 }
 
@@ -110,7 +110,8 @@ export const HELP = `Resumes
   pdf <file> [--resume <name>] [--out <pdf>] [--force]
         write a resume as a PDF
   job <file> <title> [--at <company>] [--from <month>] [--to <month>] [--place <place>] [--kind <kind>]
-        a new job. A month is 2021-03 or 2021, and --to can be now. The kind is
+        a new job. A month is 2021-03, 2021 or 2021-03-14, and --to can
+        be now. The kind is
         job, education, project, certificate, award, publication, volunteer or other
   point <file> <job> <text>
         a bullet point for a job, named by its company, its title or its id

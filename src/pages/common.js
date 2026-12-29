@@ -1,7 +1,7 @@
 // What several pages use: fields for a month, a day and one of a few, and words with a number.
 import { readWhen, showWhen } from '../parts/resume-dates.js'
 import { button, h } from '../shell/dom.js'
-import { dayPick } from '../shell/calendar.js'
+import { dayPick, monthPick } from '../shell/calendar.js'
 import { dayAt, dayPlus } from '../shell/dates.js'
 import { openMenu } from '../shell/listpage.js'
 
@@ -10,14 +10,30 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const todayOf = (ctx) => dayAt(ctx.now())
 /** A day that is over: 'today', 'yesterday', 'Jan 8', 'Jan 8, 2025'. */
 export const beenWords = (day, today) => (day === today ? 'today' : day === dayPlus(today, -1) ? 'yesterday' : MONTHS[+day.slice(5, 7) - 1] + ' ' + +day.slice(8) + (day.slice(0, 4) === today.slice(0, 4) ? '' : ', ' + day.slice(0, 4)))
-/** A field for a month or a year; the end can be "now". */
-export const whenField = (now) => ({ placeholder: now ? 'now, or Mar 2024' : 'Mar 2021, or 2021', read: (text) => readWhen(text, { now }), show: (value) => (value === 'now' ? 'now' : showWhen(value)) })
+/** The weekday a week begins with where this browser is at home: Sunday in the United States, Monday in most of Europe. */
+function firstWeekday() {
+  try {
+    const here = new Intl.Locale(navigator.language)
+    return (here.getWeekInfo ? here.getWeekInfo() : here.weekInfo).firstDay % 7
+  } catch (err) {
+    return 1
+  }
+}
+/** What the dates of each kind are called. Without `end` there is one date; `still`: the words of the tick for what goes on. */
+const SPAN = { start: 'From', end: 'To' }
+const DATES = {
+  job: { ...SPAN, still: 'I still work here' }, education: { ...SPAN, still: 'I still study here' }, project: { ...SPAN, still: 'It is still going on' }, volunteer: { ...SPAN, still: 'I still do this' }, other: { ...SPAN, still: 'It is still going on' },
+  certificate: { start: 'Given', end: 'Valid until' }, award: { start: 'When' }, publication: { start: 'When' },
+}
+export const datesOf = (kind) => DATES[kind]
+/** A field for a month, a year or a day, typed or chosen; with `now` it also takes "now". `near()`: where an empty calendar opens. */
+export const whenField = (ctx, { now = false, near } = {}) => ({ placeholder: 'Mar 2021', read: (text) => readWhen(text, { now }), show: (value) => (value === 'now' ? 'now' : showWhen(value, 'day')), pick: monthPick(ctx, { first: firstWeekday, near }) })
 /** A field for a day, as 2027-01-08. */
 export const dayField = (ctx) => ({
   placeholder: '2027-01-08',
   read: (text) => (/^\d{4}-\d\d-\d\d$/.test(text.trim()) && dayPlus(text.trim(), 0) === text.trim() ? { value: text.trim() } : { problem: 'Not a day. Try \u201c2027-01-08\u201d.' }),
   show: (day) => day,
-  pick: dayPick(ctx, { first: () => 1, quick: [{ label: 'Today', days: 0 }, { label: 'Yesterday', days: -1 }] }),
+  pick: dayPick(ctx, { first: firstWeekday, quick: [{ label: 'Today', days: 0 }, { label: 'Yesterday', days: -1 }] }),
 })
 
 /** One of a few for a field of a record, all in sight, changed at once. `options`: [[id, label]] → { el, paint() } */

@@ -6,7 +6,7 @@ import { KINDS } from '../parts/resume.js'
 import { LOOKS } from '../parts/resume-layout.js'
 import { openFields, openForm } from '../shell/forms.js'
 import { h } from '../shell/dom.js'
-import { choiceField, whenField } from './common.js'
+import { choiceField, datesOf, whenField } from './common.js'
 
 export const REACH = Object.freeze([['email', 'Email'], ['phone', 'Phone'], ['place', 'Place'], ['website', 'Website'], ['linkedin', 'LinkedIn'], ['github', 'GitHub'], ['other', 'Other']])
 const EXAMPLE = { email: 'you@example.com', phone: '(555) 010-0100', place: 'Town, State', website: 'example.com', linkedin: 'Your name there, or the address', github: 'Your name there', other: 'What should stand there' }
@@ -14,18 +14,25 @@ const EXAMPLE = { email: 'you@example.com', phone: '(555) 010-0100', place: 'Tow
 /** Something in somebody's history. Its page opens, where the rest is added. */
 export function newEntry(ctx, kind = 'job') {
   const words = KIND[kind]
+  const dates = datesOf(kind)
+  let began = null // the calendar of the end opens where it began
   openForm(ctx, {
     test: 'add-entry', title: kind === 'job' ? 'New job' : 'New: ' + words.one.toLowerCase(), submit: 'Add',
     fields: [
       { id: 'title', label: words.title, required: 'What should it be called?' },
       { id: 'org', label: words.org },
-      { id: 'start', label: ['certificate', 'award', 'publication'].includes(kind) ? 'When' : 'From', kind: 'smart', ...whenField(false) },
-      ...(['certificate', 'award', 'publication'].includes(kind) ? [] : [{ id: 'end', label: 'To', kind: 'smart', ...whenField(true) }]),
+      { id: 'start', label: dates.start, kind: 'smart', ...whenField(ctx) },
+      ...(dates.end ? [{ id: 'end', label: dates.end, kind: 'smart', when: ({ still }) => !still, ...whenField(ctx, { now: !!dates.still, near: () => began }) }] : []),
+      ...(dates.still ? [{ id: 'still', label: dates.still, kind: 'check' }] : []),
       { id: 'place', label: 'Place', more: true, placeholder: 'Town, or Remote' },
       { id: 'points', label: words.points, kind: 'long', placeholder: 'One in each line' },
     ],
-    told: ({ start, end }) => (isBackwards(start, end) ? 'It ends before it begins. Is that right?' : ''),
-    run({ points, ...fields }) {
+    told({ start, end, still }) {
+      began = start
+      return !still && isBackwards(start, end) ? 'It ends before it begins. Is that right?' : ''
+    },
+    run({ points, still, ...fields }) {
+      if (still) fields.end = 'now'
       const id = add(ctx.store, 'entry', { kind, ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value)) })
       if (points) addPoints(ctx.store, id, points)
       return 'entry/' + id

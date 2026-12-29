@@ -84,6 +84,8 @@ export const isOn = (store, resume, rec) => store.value(resume, SETS[rec.type]).
 export function contentOf(store, resume) {
   const on = (rec) => isOn(store, resume, rec)
   const value = (rec, field) => store.value(rec, field) || ''
+  const dates = store.value(resume, 'dates')
+  const by = dates === 'month' && store.value(resume, 'days') === true ? 'day' : dates
   const person = personOf(store)
   const summary = store.get(store.value(resume, 'summary') || '-')
   const section = {
@@ -91,7 +93,7 @@ export function contentOf(store, resume) {
     skills: () => ({ kind: 'skills', groups: groupsOf(store, store.list('skill').filter(on)).map((group) => ({ name: group.name, items: group.skills.map((rec) => ({ name: value(rec, 'name'), level: value(rec, 'level') })) })) }),
   }
   const entries = (kind) => ({ kind: 'entries', entries: entriesOf(store, kind).filter(on).map((rec) => ({
-    title: value(rec, 'title'), org: value(rec, 'org'), place: store.value(resume, 'noPlaces') ? '' : value(rec, 'place'), when: whenOf(store, rec, store.value(resume, 'dates')), web: webOf(value(rec, 'link')), about: value(rec, 'about'),
+    title: value(rec, 'title'), org: value(rec, 'org'), place: store.value(resume, 'noPlaces') ? '' : value(rec, 'place'), when: whenOf(store, rec, by), web: webOf(value(rec, 'link')), about: value(rec, 'about'),
     points: pointsOf(store, rec.id).filter(on).map((one) => value(one, 'text')),
     details: detailsOf(store, rec.id).filter(on).map((one) => ({ label: value(one, 'label'), value: value(one, 'value') })),
   })) })

@@ -51,7 +51,7 @@ export const mountWork = (kind) => (ctx) => {
       const [points, details, on] = [pointsOf(store, rec.id).length, detailsOf(store, rec.id).length + ownOf(store, rec.id).length, resumesWith(store, rec.id).length]
       return {
         id: rec.id, title: store.value(rec, 'title'), line: [store.value(rec, 'org'), store.value(rec, 'place')].filter(Boolean).join(' \u00b7 '), mark: { text: initials(store.value(rec, 'org') || store.value(rec, 'title')), colour: 0 }, path: 'entry/' + rec.id,
-        cells: { when: whenOf(store, rec), points: points ? String(points) : '', details: details ? String(details) : '', on: on ? String(on) : '' }, by: { when: store.value(rec, 'end') === 'now' ? '9999' : store.value(rec, 'end') || store.value(rec, 'start'), points, details, on },
+        cells: { when: whenOf(store, rec, 'day'), points: points ? String(points) : '', details: details ? String(details) : '', on: on ? String(on) : '' }, by: { when: store.value(rec, 'end') === 'now' ? '9999' : store.value(rec, 'end') || store.value(rec, 'start'), points, details, on },
         menu: () => [{ label: 'Open', icon: 'pen', test: 'entry-open', run: () => ctx.go('entry/' + rec.id) }, { label: 'Copy', icon: 'copy', test: 'entry-copy', run: () => ctx.act('Copy entry', () => copyEntry(ctx, rec.id)) }, { label: 'Delete', icon: 'trash', danger: true, test: 'entry-delete', run: () => ctx.act('Delete entry', () => removeEntry(ctx, rec.id)) }],
       }
     }) }] }),

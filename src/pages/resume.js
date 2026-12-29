@@ -189,8 +189,9 @@ export function mountResume(ctx, at) {
       choiceField(ctx, { id, field: 'fit', label: 'Length', test: 'look-fit', options: [['any', 'As long as it is'], ['one', 'Fit one page'], ['two', 'Fit two pages']] }),
       choiceField(ctx, { id, field: 'size', label: 'Text size', test: 'look-size', options: [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']] }),
       choiceField(ctx, { id, field: 'paper', label: 'Paper', test: 'look-paper', options: [['letter', 'US Letter'], ['a4', 'A4']] }),
-      choiceField(ctx, { id, field: 'dates', label: 'Dates', test: 'look-when', options: [['month', 'Month and year'], ['year', 'Only the year']] }),
+      choiceField(ctx, { id, field: 'dates', label: 'Dates', test: 'look-when', options: [['month', 'With the month'], ['year', 'Only the year']] }),
     ]
+    const days = recordCheck(ctx, { id, field: 'days', label: 'Show the day too, where you gave one', test: 'look-days' })
     const places = recordCheck(ctx, { id, field: 'noPlaces', label: 'Leave out where the jobs were', test: 'look-no-places' })
 
     const list = h('ol', { class: 'rs-order', test: 'order' })
@@ -207,7 +208,7 @@ export function mountResume(ctx, at) {
     return {
       el: h('div', { class: 'pf-stack' },
         h('section', { class: 'pf-card' }, h('h2', null, 'Template'), h('div', { class: 'rs-looks', role: 'group', 'aria-label': 'Template', test: 'looks' }, looks.map((one) => one.el))),
-        h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Colour'), h('div', { class: 'rs-inks', role: 'group', 'aria-label': 'Colour' }, inks)), choices.map((one) => one.el), places.el),
+        h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'Colour'), h('div', { class: 'rs-inks', role: 'group', 'aria-label': 'Colour' }, inks)), choices.map((one) => one.el), days.el, places.el),
         order),
       paint() {
         const content = contentOf(store, rec())
@@ -217,6 +218,8 @@ export function mountResume(ctx, at) {
           ink.disabled = ctx.frozen()
         }
         choices.forEach((one) => one.paint())
+        days.paint()
+        days.el.hidden = store.value(rec(), 'dates') !== 'month' || !store.list('entry').some((one) => ['start', 'end'].some((field) => /^\d{4}-\d\d-\d\d$/.test(store.value(one, field) || '')))
         places.paint()
         const on = content.sections.map((one) => one.id)
         const shown = orderOf(store, rec()).filter((one) => on.includes(one))

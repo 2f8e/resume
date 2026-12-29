@@ -71,7 +71,7 @@ export function moveSection(store, resumeId, id, by) {
   store.tx('Move section', (t) => t.update(resumeId, { order }))
 }
 
-const COPIED = ['headline', 'summary', 'contacts', 'entries', 'points', 'details', 'skills', 'template', 'accent', 'paper', 'size', 'fit', 'dates', 'noPlaces', 'order']
+const COPIED = ['headline', 'summary', 'contacts', 'entries', 'points', 'details', 'skills', 'template', 'accent', 'paper', 'size', 'fit', 'dates', 'days', 'noPlaces', 'order']
 /** Everything there is, except the details: those are chosen one by one. */
 function allOf(store) {
   const entries = entriesOf(store)

@@ -26,7 +26,7 @@ export const APP = Object.freeze({
   {"id":"r_acme","type":"resume","name":"Acme","template":"modern","entries":["e_shop"],"points":["p_fast"]}
   The record "ws" has the person's name in "fullName", and "headline", which stands below it.
   The kind of an entry is job, education, project, certificate, award, publication, volunteer or other.
-  start and end are a year or a month, "2021" or "2021-03"; end can be "now".
+  start and end are "2021", "2021-03" or "2021-03-14"; end can be "now".
   A resume shows only what its lists name: entries, points, details, skills, contacts, and one summary.
   A detail with "own":true and the note of an entry are never on a resume.
   template: classic, modern, compact, side, dates. accent: ink, navy, blue, teal, green, plum, red, brown.`,

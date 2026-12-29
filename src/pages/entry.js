@@ -8,7 +8,7 @@ import { openFields, openForm } from '../shell/forms.js'
 import { emptyBox, initials, recordCheck, recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
 import { createRows, keepPlace } from '../shell/rows.js'
-import { count, rowMenu, tick, whenField } from './common.js'
+import { count, datesOf, rowMenu, tick, whenField } from './common.js'
 import { KIND_OPTIONS, newResume } from './make.js'
 import { copyEntry, homeOf, placeOf, removeEntry, resumesWith } from './work.js'
 
@@ -53,13 +53,23 @@ export function mountEntry(ctx, at) {
   const words = () => KIND[kindNow()]
 
   function mountWrite() {
-    const fields = [
-      recordField(ctx, { id, field: 'org', label: words().org, test: 'entry-org' }),
-      recordField(ctx, { id, field: 'place', label: 'Place', placeholder: 'Town, or Remote', test: 'entry-place' }),
-      recordField(ctx, { id, field: 'start', label: 'From', test: 'entry-start', ...whenField(false) }),
-      recordField(ctx, { id, field: 'end', label: 'To', test: 'entry-end', ...whenField(true) }),
-      recordField(ctx, { id, field: 'link', label: 'Link', placeholder: 'example.com', test: 'entry-link' }),
-    ]
+    const fieldNow = (field) => store.value(store.get(at.id), field)
+    const org = recordField(ctx, { id, field: 'org', label: words().org, test: 'entry-org' })
+    const place = recordField(ctx, { id, field: 'place', label: 'Place', placeholder: 'Town, or Remote', test: 'entry-place' })
+    const link = recordField(ctx, { id, field: 'link', label: 'Link', placeholder: 'example.com', test: 'entry-link' })
+    const start = recordField(ctx, { id, field: 'start', label: 'From', what: 'when it began', test: 'entry-start', ...whenField(ctx, { near: () => fieldNow('end') }) })
+    const end = recordField(ctx, { id, field: 'end', label: 'To', what: 'when it ended', test: 'entry-end', ...whenField(ctx, { now: true, near: () => fieldNow('start') }) })
+    const still = tick(ctx, { test: 'entry-still', read: () => ({ on: fieldNow('end') === 'now', label: datesOf(kindNow()).still || 'It is still going on' }), set(on) {
+      ctx.act('Change when it ended', () => store.tx('Change when it ended', (t) => t.update(at.id, { end: on ? 'now' : null })))
+      if (!on) end.el.hidden = false
+      if (!on) end.input.focus() // the next thing to say
+    } })
+    const fields = [org, place, start, end, still, link]
+    /** It may have become something else since the page was made: a job, a certificate. */
+    const relabel = (field, label) => {
+      field.el.querySelector('.pf-field-label').textContent = label
+      field.input.setAttribute('aria-label', label)
+    }
     const about = recordField(ctx, { id, field: 'about', label: 'In a sentence or two', long: true, placeholder: 'What the company does, or what this was about. It stands above the bullet points.', test: 'entry-about' })
     const note = recordField(ctx, { id, field: 'note', label: 'Your own notes', long: true, placeholder: 'Names, numbers, stories for an interview. They never stand on a resume.', test: 'entry-note' })
 
@@ -111,16 +121,20 @@ export function mountEntry(ctx, at) {
     const newOne = button('New detail', { class: 'pf-btn', test: 'detail-new', icon: 'plus', onclick: () => newDetail(ctx, at.id) })
     const none = h('p', { class: 'rs-dim', test: 'details-none' }, 'Team, tools, budget, salary, why you left: keep it here, one by one. Each resume shows the ones you tick, and what is only for you stays with you.')
     const pointsHead = h('h2')
-    const orgWords = fields[0].el.querySelector('.pf-field-label')
     const el = h('div', { class: 'pf-stack' },
-      h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-pair' }, fields.map((one) => one.el)), about.el),
+      h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-pair' }, org.el, place.el, start.el, h('div', { class: 'rs-end' }, end.el, still.el), link.el), about.el),
       h('section', { class: 'pf-card' }, pointsHead, list, adder),
       h('section', { class: 'pf-card' }, h('header', { class: 'rs-part-head' }, h('h2', null, 'Details'), newOne), none, facts),
       h('section', { class: 'pf-card' }, note.el))
     const settle = keepPlace(ctx, el, 'li')
     return { el, paint() {
       for (const one of [...fields, about, note]) one.paint()
-      orgWords.textContent = words().org // it may have become something else since
+      const dates = datesOf(kindNow())
+      relabel(org, words().org)
+      relabel(start, dates.start)
+      relabel(end, dates.end || 'To')
+      end.el.hidden = fieldNow('end') === 'now' || (!dates.end && !fieldNow('end'))
+      still.el.hidden = !dates.still && fieldNow('end') !== 'now'
       pointsHead.textContent = words().points
       rows.arrange(list, pointsOf(store, at.id).map((rec) => rows.of(rec, pointRow)))
       const details = store.children(at.id, 'detail')
@@ -174,7 +188,7 @@ export function mountEntry(ctx, at) {
     up: (rec) => ({ label: placeOf(store.value(rec, 'kind')), path: homeOf(store.value(rec, 'kind')) }),
     state: () => null,
     mark: (rec) => ({ text: initials(store.value(rec, 'org') || store.value(rec, 'title')), colour: 0 }),
-    facts: (rec) => [{ icon: 'folder', text: store.value(rec, 'org') }, { icon: 'calendar', text: whenOf(store, rec) }].filter((one) => one.text),
+    facts: (rec) => [{ icon: 'folder', text: store.value(rec, 'org') }, { icon: 'calendar', text: whenOf(store, rec, 'day') }].filter((one) => one.text),
     next: (rec) => (isBackwards(store.value(rec, 'start'), store.value(rec, 'end')) ? { text: 'It ends before it begins. Look at the two dates.', tone: 'warn' } : null),
     tabs: [
       { id: 'write', label: 'All about it', state: () => null, mount: mountWrite },

@@ -30,12 +30,17 @@ const words = (sheet) => sheet.pages.map((page) => page.ops.filter((op) => op.te
 const set = (store, id, patch) => store.tx('Change', (tx) => tx.update(id, patch))
 
 // ---- dates ----
-for (const [text, value] of [['Mar 2021', '2021-03'], ['march 2021', '2021-03'], ['3/2021', '2021-03'], ['2021-03', '2021-03'], ['2021-3-14', '2021-03'], ['2021', '2021'], ['Sept. 2019', '2019-09']]) t.eq(readWhen(text).value, value, 'reads "' + text + '"')
+for (const [text, value] of [['Mar 2021', '2021-03'], ['march 2021', '2021-03'], ['3/2021', '2021-03'], ['2021-03', '2021-03'], ['2021-3-14', '2021-03-14'], ['Mar 14, 2021', '2021-03-14'], ['14 March 2021', '2021-03-14'], ['March 3rd 2021', '2021-03-03'], ['3/14/2021', '2021-03-14'], ['14/3/2021', '2021-03-14'], ['4.3.2021', '2021-03-04'], ['29.2.2020', '2020-02-29'], ['2021', '2021'], ['Sept. 2019', '2019-09']]) t.eq(readWhen(text).value, value, 'reads "' + text + '"')
 t.eq([readWhen('now', { now: true }).value, readWhen('Present', { now: true }).value, !!readWhen('now').problem], ['now', 'now', true], 'now is an end and no beginning')
-t.eq(['13/2021', 'soon', '21', '1/21', '2021-13'].map((text) => !!readWhen(text).problem), [true, true, true, true, true], 'what is no month is asked for again')
+t.eq(['13/2021', 'soon', '21', '1/21', '2021-13', 'Feb 30, 2021', '29.2.2021', '1850', 'Smarch 2021'].filter((text) => !readWhen(text).problem), [], 'what is no month is asked for again')
 t.eq([showWhen('2021-03'), showWhen('2021-03', 'year'), stretchWords('2021-03', 'now'), stretchWords('2021-03', '2021-11', 'year'), stretchWords(null, '2019')], ['Mar 2021', '2021', 'Mar 2021 \u2013 Present', '2021', '2019'], 'dates as they are printed')
 t.eq([isBackwards('2021-03', '2020'), isBackwards('2021-03', '2021'), isBackwards('2021', 'now'), isBackwards('2021-03', '2021-02')], [true, false, false, true], 'an end before the beginning')
 t.eq([{ start: '2015', end: '2017' }, { start: null }, { start: '2021-03', end: 'now' }, { start: '2017-06', end: '2021-02' }].sort(newestFirst).map((one) => one.start), ['2021-03', '2017-06', '2015', null], 'the newest first, what has no date last')
+
+t.eq([showWhen('2021-03-14'), showWhen('2021-03-14', 'day'), showWhen('2021-03-14', 'year'), showWhen('2021-03', 'day'), showWhen('2021-13-01')], ['Mar 2021', 'Mar 14, 2021', '2021', 'Mar 2021', '2021-13-01'], 'as exact as is asked for')
+t.eq(['2021', '2021-03', '2021-03-14', '2021-12-01'].filter((value) => readWhen(showWhen(value, 'day')).value !== value), [], 'what is shown in a field reads back as the same')
+t.eq([isBackwards('2021-03-14', '2021-03'), isBackwards('2021-03-14', '2021-03-13'), stretchWords('2021-03-02', '2021-03-30'), stretchWords('2021-03-02', '2021-03-30', 'day')], [false, true, 'Mar 2021', 'Mar 2, 2021 \u2013 Mar 30, 2021'], 'days beside months')
+t.eq([{ start: '2020-01', end: '2021-03-14' }, { start: '2020-01', end: '2021-03-20' }, { start: '2020-01', end: '2021-04' }].sort(newestFirst).map((one) => one.end), ['2021-04', '2021-03-20', '2021-03-14'], 'and in order')
 
 // ---- addresses ----
 t.eq(webOf('https://www.example.com/'), { text: 'example.com', link: 'https://www.example.com/' }, 'an address without what nobody reads')
@@ -59,6 +64,15 @@ t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, rea
   t.eq(fileName(store, store.get('r_back')), 'Robin Sample, resume, Bluelamp Data', 'the name of its file')
   set(store, 'r_back', { headline: 'Backend engineer', noPlaces: true, dates: 'year' })
   t.eq([content().headline, content().sections[1].entries[0].place, content().sections[1].entries[1].when], ['Backend engineer', '', '2017 \u2013 2021'], 'its own headline, no places, only years')
+  set(store, 'e_mill', { end: '2021-02-26' })
+  const mill = () => content().sections[1].entries[1].when
+  const said = [mill()]
+  set(store, 'r_back', { days: true })
+  said.push(mill())
+  set(store, 'r_back', { dates: 'month' })
+  said.push(mill())
+  set(store, 'r_back', { days: false })
+  t.eq([...said, mill()], ['2017 \u2013 2021', '2017 \u2013 2021', 'Jun 2017 \u2013 Feb 26, 2021', 'Jun 2017 \u2013 Feb 2021'], 'a day stands on it only when that is ticked')
   t.eq(contentOf(store, store.get('r_lead')).headline, 'Software engineer', 'another resume keeps the usual headline')
   store.tx('Delete', (tx) => tx.remove('e_harbor'))
   t.eq(content().sections.find((one) => one.id === 'job').entries.length, 2, 'what is deleted is gone from it')

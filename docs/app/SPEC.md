@@ -25,7 +25,7 @@ A resume is first read by a program. So the words are real text in reading order
 
 "Fit one page" makes the text smaller, but never below 8.5 points. When that is not enough the resume keeps its size, and the page says what can be done.
 
-Dates are a year or a month, never a day. The end can be `now`.
+Dates are a year, a month or a day, as somebody remembers them, typed or chosen on the calendar of the skeleton (`monthPick`). A resume shows the month, or only the year; the day only when that is ticked (`days`). The end can be `now`, which is a tick with the words of its kind: "I still work here".
 
 ## Not in it
 

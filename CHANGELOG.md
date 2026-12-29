@@ -2,6 +2,8 @@
 
 ## 2026.12.2
 
+- Dates can be chosen on a calendar: one press for a month, one more for only the year or for a day as well. They can still be typed. A resume shows the day only when you tick that under "Look".
+- "I still work here" is a tick below the end of a job, with words of its own for education, projects and volunteering.
 - Certificates, awards, publications, volunteering and other things each have their own place in the menu. They were together under "More".
 
 ## 2026.12.1

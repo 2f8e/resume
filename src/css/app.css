@@ -15,6 +15,8 @@
 .rs-line > .pf-field { flex: 1; min-width: 0; }
 .pf-app .rs-line .pf-input:not(:focus) { background: transparent; box-shadow: none; }
 .pf-app .rs-line .pf-input:hover:not(:focus, [readonly]) { box-shadow: inset 0 0 0 1px var(--pf-line-strong); }
+.rs-end { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-width: 0; }
+.rs-end > .rs-tick { flex: none; }
 .rs-new { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
 .rs-new > .pf-input { flex: 1; min-width: 0; }
 .rs-fact-row { display: flex; align-items: center; gap: 4px; }
