@@ -284,7 +284,11 @@ export function mountResume(ctx, at) {
             fixAll(store, [one])
             ctx.sayUndo('Corrected', 'check')
           }) }),
-          point && !one.fix && askButton('Better wording\u2026', 'finding-ai', () => helpPoint(ctx, one.point)),
+          one.off && button('Take it off this resume', { class: 'pf-btn', test: 'finding-off', icon: 'minus', onclick: () => ctx.act('Take it off the resume', () => {
+            show(store, at.id, store.get(one.point), false)
+            ctx.sayUndo('Off this resume. It stays with the job', 'check')
+          }) }),
+          point && !one.fix && !one.off && askButton('Better wording\u2026', 'finding-ai', () => helpPoint(ctx, one.point)),
           entry && button('Go there', { class: 'pf-btn pf-quiet', test: 'finding-go', onclick: () => ctx.go('entry/' + one.entry) }),
           button('Fine as it is', { class: 'pf-btn pf-quiet', test: 'finding-fine', onclick: () => ctx.act('Fine as it is', () => {
             setAside(store, at.id, one.key)

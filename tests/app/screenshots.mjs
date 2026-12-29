@@ -86,7 +86,8 @@ const GALLERY = [
     ['check', 'What the check found: what is clear can be corrected at once', WIDE, async (page) => {
       await page.evaluate(() => window.planfile.store.tx('Slips', (t) => {
         t.update('p_mill1', { text: 'Making the search four times faster' })
-        t.update('p_mill2', { text: 'Using Python, Django, Elasticsearch and Redis' })
+        t.update('p_mill2', { text: 'Using Python, SQL, Django and Redis' })
+        t.update('r_back', { jobSkills: true })
         t.update('p_tide1', { text: 'Ported the booking calendar of 200 small hotels from Coldfusion' })
       }))
       await go('resume/r_back/check')(page)

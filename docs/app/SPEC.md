@@ -36,7 +36,7 @@ Both are rules, and work without any model.
 
 **Match** (`src/parts/match.js`) lays a posting beside the resume of its application: skills of the person that it names and the resume shows, those it does not show, and names of tools that nobody has written down. It finds what is written alike, or goes by another name it knows (Go and GoLang). It shows few and sure names rather than all: a list with "Fund" and "Media" in it helps nobody.
 
-**Check** (`src/parts/check.js`) says what somebody who reads many resumes would notice: a job that is over told in the present, lists of tools, weak beginnings, the same said twice, gaps, names written wrong, full stops here and there, too many pages. Where there is no doubt it offers to correct it. Each finding can be put aside for that resume (`fine`). It does not press for numbers: it speaks of them once, when there is none on the whole resume, because much good work has none and nobody should be led to make one up.
+**Check** (`src/parts/check.js`) says what somebody who reads many resumes would notice: a job that is over told in the present, a list of tools that the skills below the job repeat, weak beginnings, the same said twice, gaps, names written wrong, full stops here and there, too many pages. Where there is no doubt it offers to correct it. Each finding can be put aside for that resume (`fine`). It does not press for numbers: it speaks of them once, when there is none on the whole resume, because much good work has none and nobody should be led to make one up.
 
 ## AI
 

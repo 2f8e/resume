@@ -8,6 +8,7 @@ import { checkOf, fixAll, pastOf, setAside, spelled } from '../../../src/parts/c
 import { matchOf } from '../../../src/parts/match.js'
 import { addResume } from '../../../src/parts/resume-actions.js'
 import { sameSkill } from '../../../src/parts/skill-names.js'
+import { useSkills } from '../../../src/parts/skill-use.js'
 import { SAMPLE } from '../sample.mjs'
 
 const t = suite('check')
@@ -35,7 +36,7 @@ t.eq(spelled('Coldfusion and Quickbooks, jquery on Github; see github.com/x, me@
 
 t.eq(kinds(of([['A', '2020-01', '2022-01', ['Developed 3 things', 'Led the team']]])), [], 'a good one has nothing')
 t.eq(kinds(of([['A', '2020-01', '2022-01', ['Developing 3 things', 'Lead the team']], ['B', '2022-02', 'now', ['Developing 4 more']]])), ['tense', 'tense'], 'the past, but only for what is over')
-t.eq(kinds(of([['A', '2020-01', '2022-01', ['Using PHP, MySQL, Redis and AWS', 'Worked with 2 vendors', 'Responsible for 5 servers']]])), ['tools', 'weak'], 'lists of tools and weak beginnings')
+t.eq(kinds(of([['A', '2020-01', '2022-01', ['Using PHP, MySQL, Redis and AWS', 'Worked with 2 vendors', 'Responsible for 5 servers']]])), ['weak'], 'a weak beginning; a list of tools is fine where nothing else says what was used')
 const PLAIN = ['Wrote the manual', 'Drew the plans', 'Taught the others']
 t.eq([kinds(of([['A', '2020-01', '2022-01', PLAIN]])), kinds(of([['A', '2020-01', '2022-01', PLAIN], ['B', '2022-02', 'now', ['Writes it anew', 'Draws the rest', 'Teaches everybody']]])), kinds(of([['A', '2020-01', '2022-01', PLAIN], ['B', '2022-02', 'now', ['Writes it anew', 'Draws the rest', 'Teaches 3 people']]]))], [[], ['number'], []], 'numbers are spoken of once, when there is none on the whole resume, and no job is blamed for it')
 t.eq(kinds(of([['A', '2020-01', '2022-01', ['Ported the 2 ColdFusion applications to Laravel', 'Took the public ColdFusion application to Laravel']]])), ['twice'], 'the same said twice')
@@ -54,6 +55,19 @@ t.eq(kinds(of([['A', '2020-01', '2022-01', ['Built 1 boat', 'Built 2 cars', 'Bui
   t.eq(kinds(all), ['spelling', 'tense', 'stops'], 'and what is fine is not said again')
   all.store.tx('x', (tx) => tx.update(all.id, { fine: { by: 'hand' } }))
   t.eq(kinds(all).length, 4, 'whatever else stands there does no harm')
+}
+
+// ---- a list of tools, and the skills below a job ----
+{
+  const all = of([['A', '2020-01', '2022-01', ['Built 3 shops', 'Using PHP, MySQL, EC2, Redis and more']]])
+  const [job] = all.store.list('entry')
+  useSkills(all.store, job.id, 'PHP, MySQL, Redis')
+  all.store.tx('x', (tx) => tx.update(all.id, { skills: all.store.list('skill').map((one) => one.id) }))
+  t.eq(kinds(all), [], 'linked skills that the resume does not show change nothing')
+  all.store.tx('x', (tx) => tx.update(all.id, { jobSkills: true }))
+  t.eq(all.found().map((one) => [one.kind, one.off, one.say]), [['tools', true, 'The skills below this job say PHP, MySQL, Redis as well. Only here: EC2.']], 'once it shows them the list says it twice, and what would be lost is named')
+  all.store.tx('x', (tx) => tx.update(all.id, { skills: [] }))
+  t.eq(kinds(all), [], 'but only what is on the resume counts')
 }
 
 // ---- a posting beside a resume ----

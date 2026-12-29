@@ -2,6 +2,8 @@
 // resumes would name at once. Each finding can be wrong, so each can be put aside for good.
 import { showWhen } from './resume-dates.js'
 import { entriesOf, isOn, pointsOf, titleOfEntry } from './resume-read.js'
+import { namesSkill, sameSkill } from './skill-names.js'
+import { namesOf, skillsAt } from './skill-use.js'
 
 const lower = (text) => String(text || '').toLowerCase()
 const flat = (text) => String(text || '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim()
@@ -46,7 +48,19 @@ const alike = (a, b) => {
 }
 
 /**
- * → [{ key, kind, say, entry, point, fix }]. `key`: what it is put aside by. `point` or `entry`: where it is. `fix`: the text the point
+ * A list of tools beside the skills that the resume shows below that job: what is said twice, and what only the list says. While the
+ * resume shows no skills there, such a line is the only place that says what was used, and is as it should be.
+ */
+function saidBelow(store, resume, entry, line) {
+  const below = store.value(resume, 'jobSkills') === true ? namesOf(store, skillsAt(store, entry).filter((rec) => isOn(store, resume, rec))) : []
+  const tools = line.replace(TOOLS, '').replace(/^\s*(?:with|:)/i, '').split(/,|\band\b/).map((one) => one.replace(/[.\s]+$/, '').trim()).filter((one) => one && !/^more$/i.test(one))
+  const has = (tool) => below.some((name) => sameSkill(name, tool) || namesSkill(tool, name))
+  return { again: tools.filter(has), only: tools.filter((tool) => !has(tool)) }
+}
+
+/**
+ * → [{ key, kind, say, entry, point, fix, off }]. `off`: the point can be taken off this resume.
+ * `key`: what it is put aside by. `point` or `entry`: where it is. `fix`: the text the point
  * would have, when there is no doubt about it. What was put aside is left out.
  */
 export function checkOf(store, resume, { pages = 1, today = '9999-12-31' } = {}) {
@@ -94,8 +108,11 @@ export function checkOf(store, resume, { pages = 1, today = '9999-12-31' } = {})
     const start = first(said)
     const over = value(entry, 'end') && value(entry, 'end') !== 'now'
     const past = over ? pastOf(start) : null
-    if (TOOLS.test(said) && (said.match(/,/g) || []).length > 1) add('tools', point.id, 'A list of tools is no achievement. Link them as skills of this job, and say what you did with them.', at)
-    else if (WEAK.test(said)) add('weak', point.id, '\u201c' + WEAK.exec(said)[0] + '\u201d says little. Begin with what you did.', at)
+    const list = TOOLS.test(said) && (said.match(/,/g) || []).length > 1
+    if (list) {
+      const { again, only } = saidBelow(store, resume, entry, said)
+      if (again.length > 1) add('tools', point.id, 'The skills below this job say ' + again.join(', ') + ' as well.' + (only.length ? ' Only here: ' + only.join(', ') + '.' : ' Nothing is lost without this line.'), { ...at, off: true })
+    } else if (WEAK.test(said)) add('weak', point.id, '\u201c' + WEAK.exec(said)[0] + '\u201d says little. Begin with what you did.', at)
     else if (past) add('tense', point.id, 'This job is over: \u201c' + past + '\u201d, and not \u201c' + start + '\u201d.', { ...at, fix: text.replace(start, past) })
     if (spelled(text) !== text) {
       const wrong = said.split(' ').filter((word, i) => word !== spelled(said).split(' ')[i])
