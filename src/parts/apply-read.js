@@ -99,12 +99,13 @@ function kept(raw) {
     template: one(raw.template, TEMPLATES), accent: one(raw.accent, ACCENTS), paper: one(raw.paper, ['letter', 'a4']), size: one(raw.size, ['normal', 'small', 'large']), fit: one(raw.fit, ['any', 'one', 'two']), ...letter,
   }
 }
-/** What went out, as it was on that day: { day, resume, letter }, or null. Nothing that is changed since changes it. */
+/** What went out, as it was on that day: { day, resume, letter, mail }, or null. Nothing that is changed since changes it. */
 export function sentOf(store, app) {
   const raw = store.value(app, 'sent')
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const [resume, letter] = [kept(raw.resume), kept(raw.letter)]
-  return resume || letter ? { day: /^\d{4}-\d\d-\d\d$/.test(raw.day) ? raw.day : null, resume, letter: letter && letter.letter ? letter : null } : null
+  const mail = raw.mail && typeof raw.mail === 'object' && str(raw.mail.to) ? { mail: { to: str(raw.mail.to), subject: str(raw.mail.subject), text: str(raw.mail.text) } } : {}
+  return resume || letter || mail.mail ? { day: /^\d{4}-\d\d-\d\d$/.test(raw.day) ? raw.day : null, resume, letter: letter && letter.letter ? letter : null, ...mail } : null
 }
 /** What would go out now: { resume, letter }, each null when there is none. */
 export function papersNow(store, app, today) {

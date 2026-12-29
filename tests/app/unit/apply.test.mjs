@@ -6,6 +6,7 @@ import { createStore } from '../../../src/core/store.js'
 import { SCHEMA } from '../../../src/core/version.js'
 import { addApplication, addStep, applicationFrom, beginLetter, finishStep, letterLike, markApplied, saysForWhom, setState } from '../../../src/parts/apply-actions.js'
 import { applicationsWith, dayApplied, letterContent, letterText, needOf, papersNow, sentOf, stateOf, stepsOf } from '../../../src/parts/apply-read.js'
+import { addressIn, companyIn, mailLinks, mailOf } from '../../../src/parts/apply-mail.js'
 import { pdfOf } from '../../../src/parts/pdf.js'
 import { addResume } from '../../../src/parts/resume-actions.js'
 import { layOut } from '../../../src/parts/resume-layout.js'
@@ -105,6 +106,30 @@ const app = (store, id) => store.get(id)
   const resume = words(layOut(sentOf(store, app(store, 'a_kite')).resume))
   const letter = words(layOut(sentOf(store, app(store, 'a_kite')).letter))
   t.eq([['Kim Example', 'kim@example.com', 'Bakes at night.', 'Corner Bread', 'bread.example', '400', 'Team', 'Rye (daily)', 'Oven', 'Mar 2019'].filter((one) => !resume.includes(one)), ['20 December 2026', 'Dana', 'I bake.', 'Yours,'].filter((one) => !letter.includes(one))], [[], []], 'and all of it is drawn')
+}
+
+// ---- by email ----
+{
+  t.eq(['dana@acme.example', ' Dana Smith <dana@acme.example> ', '"Smith, Dana" <dana@acme.example>', 'mailto:dana@acme.example', 'dana', 'dana@acme', 'a@b.example, c@d.example', ''].map((one) => { const got = addressIn(one); return got && got.name + '|' + got.address }), ['|dana@acme.example', 'Dana Smith|dana@acme.example', 'Smith, Dana|dana@acme.example', '|dana@acme.example', null, null, null, null], 'an address, also as a mail program copies it')
+  t.eq(['a@corner-bread.com', 'a@acme.co.uk', 'a@mail.acme.com', 'a@gmail.com', 'a@icloud.com', 'a@acme.io'].map(companyIn), ['Corner Bread', 'Acme', 'Acme', '', '', 'Acme'], 'and the company behind it, where it says one')
+  const store = sample()
+  const id = addApplication(store, { company: 'Acme', reach: 'dana@acme.example', contact: 'Dana Smith, recruiter', role: 'Engineer', resume: 'r_back' })
+  const mail = () => mailOf(store, store.get(id), TODAY)
+  t.eq(mail(), { to: 'dana@acme.example', subject: 'Engineer: Robin Sample', text: 'Hi Dana,\n\nMy resume is attached for the Engineer position.\n\nBest regards,\nRobin Sample\n(555) 010-0142' }, 'a short email to begin with')
+  set(store, id, { letter: 'Dear Dana,\n\nI bake.' })
+  t.eq(mail().text, 'Dear Dana,\n\nI bake.\n\nSincerely,\nRobin Sample', 'or the letter, where there is one')
+  set(store, id, { mail: 'My own & "words"\n(100%)', subject: 'Hello?' })
+  const links = mailLinks(mail())
+  const open = (url) => Object.fromEntries(new URL(url).searchParams)
+  t.eq([links.whole, links.app.startsWith('mailto:dana@acme.example?'), open(links.app), open(links.gmail).body, open(links.outlook).subject, /[\s"()<>]/.test(links.app + links.gmail + links.outlook)], [true, true, { subject: 'Hello?', body: 'My own & "words"\r\n(100%)' }, 'My own & "words"\n(100%)', 'Hello?', false], 'every link opens it as it was written')
+  const long = mailLinks({ ...mail(), text: 'word '.repeat(900) })
+  t.eq([long.whole, 'body' in open(long.app), long.app.length < 2048], [false, false, true], 'a text that is too long for a link is left out of it, and that is said')
+  markApplied(store, id, { day: TODAY, mail: mail() })
+  set(store, id, { mail: 'Something else', reach: 'x@y.example' })
+  t.eq(sentOf(store, store.get(id)).mail, { to: 'dana@acme.example', subject: 'Hello?', text: 'My own & "words"\n(100%)' }, 'the email is kept with what was sent')
+  set(store, id, { sent: { day: TODAY, mail: { to: 'a@b.example', text: 5 } } })
+  t.eq(sentOf(store, store.get(id)).mail, { to: 'a@b.example', subject: '', text: '' }, 'and a copy somebody changed by hand does no harm')
+  t.ok(!/dana@|Something else/.test(JSON.stringify(papersNow(store, store.get(id), TODAY))), 'nothing of it is on a resume or a letter')
 }
 
 // ---- the letter ----

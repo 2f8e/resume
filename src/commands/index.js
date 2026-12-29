@@ -1,6 +1,7 @@
 // What Resume adds to the command-line tool (docs/PARTS.md).
 import { addApplication } from '../parts/apply-actions.js'
 import { dayApplied, hasLetter, letterContent, papersNow, resumeFor, sentOf, stateOf, STATES, titleOfApplication } from '../parts/apply-read.js'
+import { addressIn, companyIn } from '../parts/apply-mail.js'
 import { change, context, fail, oneLine, openWorkspace, usageError } from '../cli/files.js'
 import { titleOf } from '../core/format.js'
 import { add, addPoints } from '../parts/resume-actions.js'
@@ -106,13 +107,15 @@ function cmdApplications({ file }, io) {
   if (lines.length) ctx.out(lines.join('\n'))
   return { code: 0 }
 }
-function cmdApplication({ file, company, role, link, resume, posting }, io) {
+function cmdApplication({ file, company, role, link, resume, posting, email }, io) {
+  const to = email === undefined ? null : addressIn(email)
+  if (email !== undefined && !to) throw usageError('--email ' + JSON.stringify(oneLine(email)) + ' is no email address')
   const got = posting === undefined ? {} : readPosting(posting === '-' ? context(io).stdin() : context(io).read(posting))
   if (posting !== undefined && !got.text) throw usageError('application: there are no words of a posting in ' + posting)
-  const name = oneLine(company || got.company || '')
-  if (name === '') throw usageError('application: say which company it is' + (posting === undefined ? '' : ', the posting does not'))
+  const name = oneLine(company || got.company || (to ? companyIn(to.address) || to.name || to.address : ''))
+  if (name === '') throw usageError('application: say which company it is' + (posting === undefined ? ', or the address it goes to with --email' : ', the posting does not'))
   return change({ file }, io, (store) => {
-    const fields = { company: name, role: oneLine(role || got.role || ''), link: oneLine(link || got.link || ''), place: got.place, pay: got.pay, posting: got.text, postingDay: got.text ? new Date(context(io).now()).toISOString().slice(0, 10) : null, resume: resume === undefined ? null : resumeCalled(store, resume).id }
+    const fields = { company: name, role: oneLine(role || got.role || ''), link: oneLine(link || got.link || ''), place: got.place, pay: got.pay, posting: got.text, postingDay: got.text ? new Date(context(io).now()).toISOString().slice(0, 10) : null, resume: resume === undefined ? null : resumeCalled(store, resume).id, ...(to ? { reach: to.address, contact: to.name } : {}) }
     const id = addApplication(store, fields)
     return { lines: ['added the application to "' + oneLine(titleOfApplication(store, store.get(id))) + '"' + (got.text ? ', with its posting' : '')], ids: [id] }
   })
@@ -150,7 +153,7 @@ export const COMMANDS = {
   resumes: { usage: 'resumes <file>', args: 1, run: (a, io) => cmdResumes({ file: a._[0] }, io) },
   show: { usage: 'show <file> [--resume <name>]', args: 1, values: ['resume'], run: (a, io) => cmdShow({ file: a._[0], resume: a.resume }, io) },
   applications: { usage: 'applications <file>', args: 1, run: (a, io) => cmdApplications({ file: a._[0] }, io) },
-  application: { usage: 'application <file> [company] [--role <role>] [--link <address>] [--resume <name>] [--posting <page>]', args: [1, 2], values: ['role', 'link', 'resume', 'posting'], run: (a, io) => cmdApplication({ file: a._[0], company: a._[1], role: a.role, link: a.link, resume: a.resume, posting: a.posting }, io) },
+  application: { usage: 'application <file> [company] [--role <role>] [--link <address>] [--resume <name>] [--posting <page>] [--email <address>]', args: [1, 2], values: ['role', 'link', 'resume', 'posting', 'email'], run: (a, io) => cmdApplication({ file: a._[0], company: a._[1], role: a.role, link: a.link, resume: a.resume, posting: a.posting, email: a.email }, io) },
   pdf: { usage: 'pdf <file> [--resume <name>] [--for <company>] [--letter] [--out <pdf>] [--force]', args: 1, values: ['resume', 'for', 'out'], flags: ['letter', 'force'], alias: { '-o': 'out' }, run: (a, io) => cmdPdf({ file: a._[0], resume: a.resume, to: a.for, letter: a.letter, out: a.out, force: a.force }, io) },
   job: { usage: 'job <file> <title> [--at <company>] [--from <month>] [--to <month>] [--place <place>] [--kind <kind>]', args: 2, values: ['at', 'from', 'to', 'place', 'kind'], run: (a, io) => cmdJob({ file: a._[0], title: a._[1], at: a.at, from: a.from, to: a.to, place: a.place, kind: a.kind }, io) },
   point: { usage: 'point <file> <job> <text>', args: 3, run: (a, io) => cmdPoint({ file: a._[0], entry: a._[1], text: a._[2] }, io) },
@@ -171,8 +174,10 @@ export const HELP = `Resumes
   applications <file>
         the applications, each with its id, how it stands and its resume
   application <file> [company] [--role <role>] [--link <address>] [--resume <name>] [--posting <page>]
+              [--email <address>]
         a new application. --posting keeps the job posting: a page that was saved, a text, or - for
-        what comes in, as from curl. What the page says of the company and the role is taken over
+        what comes in, as from curl. What the page says of the company and the role is taken over.
+        --email is for when an address is all there is
   job <file> <title> [--at <company>] [--from <month>] [--to <month>] [--place <place>] [--kind <kind>]
         a new job. A month is 2021-03, 2021 or 2021-03-14, and --to can
         be now. The kind is

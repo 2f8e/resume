@@ -78,6 +78,14 @@ const GALLERY = [
       await calm(page)
     }],
   ]],
+  ['With nothing but an address', 'Somebody told you whom to write to. The app writes the email, opens it in your mail program, and saves the PDF to attach.', [
+    ['by-email', 'An email with a resume: whom it goes to, what it says, and the links that open it', WIDE, async (page) => {
+      await page.evaluate(() => window.planfile.store.tx('Dana', (t) => t.create('application', { company: 'Corner Bread', role: 'Night shift lead', contact: 'Dana Smith', reach: 'dana@corner-bread.example', source: 'Sam', resume: 'r_back' }, { id: 'a_dana' })))
+      await go('application/a_dana')(page)
+      await page.click(q('next-mail'))
+      await calm(page)
+    }],
+  ]],
   ['Match and check', 'What a posting names beside what the resume shows; and what somebody who reads many resumes would notice.', [
     ['match', 'Skills that the posting names: on the resume, not on it, and not written down', { ...WIDE, height: 760 }, async (page) => {
       await page.evaluate(() => window.planfile.store.tx('Posting', (t) => t.update('a_blue', { posting: 'Go, PostgreSQL, Kafka, TypeScript, Kubernetes, gRPC and Grafana.' })))

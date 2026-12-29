@@ -38,6 +38,8 @@ t.eq(run('applications', 'w').out.split('\n').slice(0, 3), ['a_blue\tBluelamp Da
 files['page.html'] = '<html><head><script type="application/ld+json">' + JSON.stringify({ '@type': 'JobPosting', title: 'Night baker', hiringOrganization: { name: 'Corner Bread' }, description: '<p>Bake <b>bread</b></p>' }) + '</' + 'script></head><body></body></html>'
 t.ok(run('application', 'w', '--posting', 'page.html', '--resume', 'r_back').out.includes('added the application to "Corner Bread, Night baker", with its posting'), 'an application from a page that was saved')
 t.ok(run('list', 'w', '--type', 'application', '--where', 'company=Corner Bread', '--json').out.includes('Bake **bread**'), 'which is kept')
+t.ok(run('application', 'w', '--email', 'Dana Smith <dana@corner-stone.example>', '--resume', 'r_back').out.includes('added the application to "Corner Stone"') && run('list', 'w', '--type', 'application', '--where', 'reach=dana@corner-stone.example', '--json').out.includes('Dana Smith'), 'or from an address alone')
+t.ok(run('application', 'w', '--email', 'dana').code !== 0, 'if it is one')
 t.eq([run('application', 'w').code !== 0, run('application', 'w', 'X', '--resume', 'nope').code !== 0], [true, true], 'without a company there is none')
 t.ok(!/Bluelamp|Corner Bread|Kite/.test(run('show', 'w').out + run('show', 'w', '--resume', 'r_back').out + run('export', 'w', '--md').out), 'what is shown of a history names nobody somebody applied to')
 run('apply', 'w', '--ops', JSON.stringify([{ op: 'update', id: 'ws', fields: { fullName: '山田' } }]))

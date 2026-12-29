@@ -51,7 +51,7 @@ export const SCREEN = {
   ],
   find: {
     resume: { icon: 'file', fields: ['name', 'note'], line: (ctx, rec) => forWhom(ctx.store, rec) },
-    application: { icon: 'mail', fields: ['company', 'role', 'contact', 'note', 'posting', 'letter'], mark: (ctx, rec) => ({ text: initials(of(ctx, rec, 'company')), colour: 2 }), line: (ctx, rec) => [of(ctx, rec, 'role'), STATES[stateOf(ctx.store, rec)].word].filter(Boolean).join(' \u00b7 ') },
+    application: { icon: 'mail', fields: ['company', 'role', 'contact', 'reach', 'note', 'posting', 'letter', 'mail'], mark: (ctx, rec) => ({ text: initials(of(ctx, rec, 'company')), colour: 2 }), line: (ctx, rec) => [of(ctx, rec, 'role'), STATES[stateOf(ctx.store, rec)].word].filter(Boolean).join(' \u00b7 ') },
     step: { icon: 'calendar', fields: ['text'], line: (ctx, rec) => of(ctx, ctx.store.get(ctx.store.value(rec, 'application')), 'company'), path: (ctx, rec) => 'application/' + ctx.store.value(rec, 'application') + '/history' },
     entry: { icon: 'folder', fields: ['title', 'org', 'place', 'about', 'note'], mark: (ctx, rec) => ({ text: initials(of(ctx, rec, 'org') || of(ctx, rec, 'title')), colour: 0 }), line: (ctx, rec) => [KIND[ctx.store.value(rec, 'kind')].one, of(ctx, rec, 'org'), whenOf(ctx.store, rec)].filter(Boolean).join(' \u00b7 ') },
     point: { icon: 'text', fields: ['text'], ...inEntry },

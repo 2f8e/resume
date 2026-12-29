@@ -141,3 +141,9 @@
 .rs-asks h3 { margin: 0 0 4px; font: 600 14px/20px var(--pf-font); }
 .rs-asks ul { margin: 0; padding-left: 20px; }
 .rs-pin[aria-pressed="true"] { background: var(--pf-accent-soft); color: var(--pf-accent); }
+.rs-mail-step h3 { margin: 0 0 6px; font: 600 14px/20px var(--pf-font); }
+.rs-mail-step > .pf-btn { margin-right: 8px; }
+.rs-links p { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.rs-links a { display: inline-flex; align-items: center; min-height: 32px; }
+@media (pointer: coarse) { .rs-links a { min-height: 40px; } }
+.rs-mail-text { white-space: pre-line; }

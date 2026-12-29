@@ -20,7 +20,7 @@ store.tx('Sample', (tx) => {
   tx.update('e_harbor', { note: 'SECRETNOTE' })
   tx.update('d_h3', { value: 'SECRETPAY' })
   tx.update('r_back', { note: 'SECRETRESUMENOTE', name: 'SECRETRESUMENAME' })
-  tx.update('a_blue', { note: 'SECRETAPPNOTE', pay: 'SECRETOFFER', source: 'SECRETSOURCE', contact: 'SECRETCONTACT', reach: 'SECRETREACH', letterTo: 'SECRETADDRESS', link: 'https://secretlink.example' })
+  tx.update('a_blue', { note: 'SECRETAPPNOTE', pay: 'SECRETOFFER', source: 'SECRETSOURCE', contact: 'SECRETCONTACT', reach: 'SECRETREACH', letterTo: 'SECRETADDRESS', subject: 'SECRETSUBJECT', mail: 'SECRETMAIL', link: 'https://secretlink.example' })
   tx.update('h_2', { text: 'SECRETSTEP' })
 })
 const point = store.get('p_harbor1')

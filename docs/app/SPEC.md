@@ -28,6 +28,7 @@ An `application` is one try at one job (`src/parts/apply.js`): the company, the 
 - **What was sent is kept.** When somebody says "I applied", the resume and the letter are copied into `sent` as what a page is drawn from. A resume goes on changing, and may be deleted; the copy does not. It is shown as "As sent". The content is kept and not the drawn pages, so a later version of a template may break a line elsewhere. Its shape is part of the file format: a test holds a copy of today's, and `sentOf()` makes it whole again before anything is drawn from it, because a file can be changed by hand.
 - **The posting is kept** as text with the marks of Markdown, because it is taken down when the job is given away. It is pasted, or read from the page somebody saved (`src/parts/posting.js`). The app cannot fetch it: a page in a file may not read another page. What a page says about itself for search engines (schema.org, JobPosting) fills in the company, the role, the place and the pay. The reader builds nothing of the page and runs nothing of it.
 - **The cover letter** belongs to its application and looks like its resume. A new one can begin like another one, with the names changed.
+- **By email.** Often there is no posting: somebody gave an address. Then the address is all that is asked for. The application is called by what the address says of the company, else by the person, until somebody knows better. The app writes the email (`src/parts/apply-mail.js`) and opens it in the mail program, Gmail or Outlook.com; it is sent from the person's own mailbox. A page cannot attach a file, so it says to attach the PDF. The email is kept with what was sent.
 - **It says when something is due:** a step whose day has come, or two weeks without a word (`needOf()`). The menu shows how many.
 - **Its state is a word and no fixed list** in the file, so that a later version can add one without an older one refusing the record.
 
@@ -75,4 +76,4 @@ Dates are a year, a month or a day, as somebody remembers them, typed or chosen 
 
 ## Not in it
 
-Sending an application, a calendar of interviews, reading in an old resume, a photograph, resumes in several languages from one history. Each would be a decision of its own.
+Sending an email itself, a calendar of interviews, reading in an old resume, a photograph, resumes in several languages from one history. Each would be a decision of its own.

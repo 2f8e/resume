@@ -1,6 +1,7 @@
 // The page of one application: the job, its posting, the cover letter, what happened, and beside it the papers that go out.
 import { beginLetter, finishStep, markApplied, setState } from '../parts/apply-actions.js'
 import { dayApplied, hasLetter, letterText, needOf, papersNow, resumeFor, sentOf, stateOf, STATES, stepsOf, stepWord } from '../parts/apply-read.js'
+import { addressOf } from '../parts/apply-mail.js'
 import { fileName, personOf, textOf, webOf } from '../parts/resume-read.js'
 import { matchOf } from '../parts/match.js'
 import { show } from '../parts/resume-actions.js'
@@ -13,7 +14,7 @@ import { recordPage } from '../shell/recordpage.js'
 import { askButton } from './ai-ask.js'
 import { helpLetter, helpMatch } from './ai-help.js'
 import { applicationMenu } from './applications.js'
-import { chooseLetter, keepPosting, lettersBeside, newStep, openApplied, openStep } from './apply-make.js'
+import { chooseLetter, keepPosting, lettersBeside, newStep, openApplied, openMail, openStep } from './apply-make.js'
 import { count, dayWords, todayOf } from './common.js'
 import { newResume, newSkill } from './make.js'
 import { pagesOf, printer, savePages, sheetView, textButton } from './resume-out.js'
@@ -233,7 +234,9 @@ export function mountApplication(ctx, at) {
       return { ...(what === 'letter' ? { plain: letterText(content) } : { plain: textOf(content), md: textOf(content, true) }), name: fileName(store, company(), LABEL[what]) }
     })
     const about = h('p', { class: 'rs-dim', test: 'papers-about' })
-    const some = h('div', { class: 'pf-stack' }, h('div', { class: 'rs-outs' }, save, both, print, text, view.larger), h('div', { class: 'rs-outs' }, kinds.el, when.el), about, view.words, view.sheets)
+    const mailed = h('div', { class: 'pf-card rs-offer', test: 'papers-mail' })
+    let drawnMail = ''
+    const some = h('div', { class: 'pf-stack' }, mailed, h('div', { class: 'rs-outs' }, save, both, print, text, view.larger), h('div', { class: 'rs-outs' }, kinds.el, when.el), about, view.words, view.sheets)
     const none = emptyBox({ title: 'Nothing to send yet', text: 'Choose a resume under \u201cThe job\u201d, or write a cover letter. The pages stand here as they will be printed.' })
     return { el: h('div', { class: 'pf-stack rs-preview' }, some, none), paint() {
       const { sent, from, what, content } = papers()
@@ -241,6 +244,12 @@ export function mountApplication(ctx, at) {
       none.hidden = !!content
       if (!content) return
       both.hidden = !(from.resume && from.letter && from.resume.paper === from.letter.paper)
+      const mail = sent && !asNow ? sent.mail : null
+      mailed.hidden = !mail
+      if (mail && drawnMail !== JSON.stringify(mail)) {
+        drawnMail = JSON.stringify(mail)
+        fill(mailed, h('strong', null, 'The email to ' + mail.to), h('p', null, mail.subject), h('p', { class: 'rs-mail-text' }, mail.text))
+      }
       kinds.el.hidden = !(from.resume && from.letter)
       kinds.paint(what)
       when.el.hidden = !sent
@@ -266,6 +275,8 @@ export function mountApplication(ctx, at) {
     if (state === 'saved') {
       const letter = !hasLetter(store, one) && { label: 'Write a cover letter', test: 'next-letter', quiet: true, run: () => ctx.go('application/' + at.id + '/letter') }
       if (!resumeFor(store, one)) return { text: store.list('resume').length ? 'Choose the resume that goes to them, or make one for this job.' : 'There is no resume yet that could go to them.', tone: 'info', actions: [{ label: 'Make one for this job', test: 'next-resume', icon: 'plus', run: () => newResume(ctx, { application: at.id }) }, { label: 'I applied without one\u2026', test: 'next-applied', quiet: true, run: () => openApplied(ctx, at.id) }] }
+      const to = addressOf(store, one)
+      if (to) return { text: 'Not sent yet. It goes to ' + to.address + '.', tone: 'info', actions: [{ label: 'Write the email\u2026', test: 'next-mail', icon: 'mail', run: () => openMail(ctx, at.id) }, { label: 'I applied\u2026', test: 'next-applied', quiet: true, run: () => openApplied(ctx, at.id) }, letter].filter(Boolean) }
       return { text: 'Not sent yet. Save the PDF, send it to them, and say so here: a copy is kept.', tone: 'info', actions: [{ label: 'I applied\u2026', test: 'next-applied', icon: 'check', run: () => openApplied(ctx, at.id) }, letter].filter(Boolean) }
     }
     if (state === 'offer') return { text: 'They made you an offer.', tone: 'good', actions: [{ label: 'I accept', test: 'next-accept', icon: 'check', run: () => change('accepted') }, { label: 'I decline', test: 'next-decline', quiet: true, run: () => change('withdrawn') }] }
@@ -308,7 +319,7 @@ export function mountApplication(ctx, at) {
       return [sentOf(store, one) && (resume || letter) && { label: 'I sent the new version', icon: 'repeat', test: 'application-resent', run: () => ctx.act('Applied', () => {
         markApplied(store, at.id, { day: todayOf(ctx) })
         ctx.sayUndo('The copy is the one of today', 'application')
-      }) }, ...applicationMenu(ctx, one)]
+      }) }, addressOf(store, one) && { label: 'Write an email\u2026', icon: 'mail', test: 'application-mail', run: () => openMail(ctx, at.id) }, ...applicationMenu(ctx, one)]
     },
   })
   return { ...page, leave() {

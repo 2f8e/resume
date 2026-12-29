@@ -34,6 +34,12 @@ Whom you wrote to, how each stands, and which ones need you today.
 
 <img src="new-application.webp" width="860" alt="A new application: the page of the job that was saved fills in the company, the role and the address">
 
+## With nothing but an address
+
+Somebody told you whom to write to. The app writes the email, opens it in your mail program, and saves the PDF to attach.
+
+<img src="by-email.webp" width="860" alt="An email with a resume: whom it goes to, what it says, and the links that open it">
+
 ## Match and check
 
 What a posting names beside what the resume shows; and what somebody who reads many resumes would notice.

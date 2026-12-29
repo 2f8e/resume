@@ -31,13 +31,13 @@ export function setState(store, id, state, day) {
   })
 }
 /**
- * It went out on `day`: the resume and the letter are kept as they are now, because both go on changing. `followUp`: after how many
+ * It went out on `day`: the resume and the letter are kept as they are now, because both go on changing, and with `mail` the email too. `followUp`: after how many
  * days to ask, or 0.
  */
-export function markApplied(store, id, { day, followUp = 0 }) {
+export function markApplied(store, id, { day, followUp = 0, mail = null }) {
   const { resume, letter } = papersNow(store, store.get(id), day)
   store.tx('Applied', (t) => {
-    t.update(id, { ...(['saved', 'applied'].includes(stateOf(store, store.get(id))) ? { state: 'applied' } : {}), sent: resume || letter ? { day, resume, letter } : null })
+    t.update(id, { ...(['saved', 'applied'].includes(stateOf(store, store.get(id))) ? { state: 'applied' } : {}), sent: resume || letter || mail ? { day, resume, letter, ...(mail ? { mail } : {}) } : null })
     t.create('step', { application: id, kind: 'applied', day })
     if (followUp > 0) t.create('step', { application: id, kind: 'followup', day: after(day, followUp), open: true })
   })

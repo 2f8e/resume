@@ -36,6 +36,7 @@ export function mountApplications(ctx) {
   return listPage(ctx, {
     test: 'applications', title: 'Applications', search: 'Search applications',
     action: { label: 'New application', test: 'applications-new', run: () => newApplication(ctx) },
+    others: [{ label: 'Somebody gave me an address', icon: 'mail', test: 'applications-by-mail', when: () => store.list('application').length > 0, run: () => newApplication(ctx, { by: 'person' }) }],
     lead() {
       const n = waiting(ctx)
       return n ? (n === 1 ? 'One needs you today.' : n + ' need you today.') : ''
@@ -66,7 +67,7 @@ export function mountApplications(ctx) {
     },
     empty({ which }) {
       if (store.list('application').length) return { title: which === 'closed' ? 'Nothing is closed' : 'Nothing is open', text: which === 'closed' ? 'What was accepted, turned down or given up is kept here.' : 'Everything you applied for has been decided.' }
-      return { title: 'Follow every application', text: 'The company and its posting, the cover letter, the resume you sent, and each step until they decide. You are reminded when it is time to ask.', actions: [{ label: 'New application', icon: 'plus', test: 'applications-first', run: () => newApplication(ctx) }] }
+      return { title: 'Follow every application', text: 'The company and its posting, the cover letter, the resume you sent, and each step until they decide. You are reminded when it is time to ask.', actions: [{ label: 'New application', icon: 'plus', test: 'applications-first', run: () => newApplication(ctx) }, { label: 'Somebody gave me an address', icon: 'mail', test: 'applications-person', run: () => newApplication(ctx, { by: 'person' }) }] }
     },
   })
 }
