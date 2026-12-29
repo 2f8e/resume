@@ -14,6 +14,8 @@ The order of the entries is by date, the newest first, always. The order of the 
 
 An entry names the skills used there (`skills`). All else is worked out from that (`src/parts/skill-use.js`): where a skill was used, for how long, with times that overlap counted once, and which skills belong to the jobs on a resume. A resume shows them below each job only when that is ticked (`jobSkills`), and then only those that stand on it, as a detail called "Skills", so every template can.
 
+**A skill is one thing.** "PHP" under Back-end and "PHP" under Programming are one skill that was written down twice, and so are "Go" and "GoLang" (`src/parts/skill-names.js`). It cannot be written down a second time, and one that is there twice from before is linked, counted and printed once. The page of the skills says so and makes one of them.
+
 The app looks for the names of skills in what somebody wrote about a job and offers to link them. It never links by itself. Names that are words of the language as well (Go, Rust, LESS) count only when they are written alike, and private notes and details are not read for it.
 
 ## Applications

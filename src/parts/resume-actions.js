@@ -1,5 +1,6 @@
 // The changes that are one step of undo (docs/PARTS.md, rule 3), for the pages and the commands alike. Pure.
 import { contentOf, detailsOf, entriesOf, orderOf, pointsOf, setFor } from './resume-read.js'
+import { once, sameSkill } from './skill-names.js'
 
 const LABEL = { contact: 'Add a way to reach you', entry: 'Add entry', point: 'Add bullet point', detail: 'Add detail', skill: 'Add skill' }
 const plus = (list, ids) => Array.from(new Set([...list, ...ids]))
@@ -30,9 +31,9 @@ export function addPoints(store, entry, text) {
 }
 /** "Go, Rust, SQL" is three skills. What is there already is not added twice. → the new ids */
 export function addSkills(store, text, group, level) {
-  const have = store.list('skill').map((rec) => store.value(rec, 'name').toLowerCase())
-  const names = text.split(/[,;\n]/).map((one) => one.trim()).filter((one, i, all) => one && !have.includes(one.toLowerCase()) && all.findIndex((other) => other.toLowerCase() === one.toLowerCase()) === i)
-  return names.length ? store.tx(names.length > 1 ? 'Add skills' : LABEL.skill, (t) => names.map((name) => put(store, t, 'skill', { name, group, level }))) : []
+  const have = store.list('skill').map((rec) => store.value(rec, 'name'))
+  const names = text.split(/[,;\n]/).map((one) => one.trim()).filter((one) => one && !have.some((other) => sameSkill(other, one)))
+  return names.length ? store.tx(names.length > 1 ? 'Add skills' : LABEL.skill, (t) => once(names).map((name) => put(store, t, 'skill', { name, group, level }))) : []
 }
 
 /** Put a record on a resume, or take it off. An entry that comes without a single point brings all of its points. */

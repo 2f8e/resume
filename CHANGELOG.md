@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.3
+
+- **A skill is one thing, whatever group it stands in.** One that was written down twice, such as PHP under two groups, or Go and GoLang, is linked, counted and printed once. The page of the skills says so, and makes one of them in one press.
+
 ## 2026.12.2
 
 - **Applications have a place of their own.** Each has its company, role, pay and contact, the job posting, a cover letter, the resume that goes with it, and a history of what happened and what is still to come. The menu shows how many need you today: when an interview or a reminder has come, or when nobody has answered for two weeks.

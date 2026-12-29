@@ -10,7 +10,7 @@ import { isBackwards, newestFirst, readWhen, showWhen, stretchWords } from '../.
 import { COLOURS, layOut, LOOKS } from '../../../src/parts/resume-layout.js'
 import { contentOf, entriesOf, fileName, groupsOf, orderOf, reachOf, textOf, webOf } from '../../../src/parts/resume-read.js'
 import { ACCENTS, TEMPLATES } from '../../../src/parts/resume.js'
-import { labelOf, linkMentioned, linkSkill, mentionedAt, monthsAt, namesOf, placesOf, skillsAt, tickUsed, useSkills } from '../../../src/parts/skill-use.js'
+import { linkMentioned, linkSkill, makeOne, mentionedAt, monthsAt, namesOf, placesOf, skillsAt, tickUsed, twinsOf, useSkills } from '../../../src/parts/skill-use.js'
 import { pdfOf } from '../../../src/parts/pdf.js'
 import { PERSON, SAMPLE } from '../sample.mjs'
 
@@ -138,16 +138,13 @@ t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, rea
     return mentionedAt(own, own.get(id)).map((one) => own.value(one, 'name'))
   }
   t.eq(finds('Using PHP, **MySQL** and REST API; ported to c++. We go far, with less rust.', 'LESS', 'Rust', 'php', 'MySQL', 'REST API', 'SQL', 'C++', 'C', 'Go', 'R', 'API', 'Cobol'), ['php', 'MySQL', 'REST API', 'C++', 'API'], 'names are words of their own, short ones as they are written, and nothing private is read')
-  t.eq([finds('Node.js and Go.', 'Node', 'Node.js', 'Go'), finds('SQL', 'SQL'), finds('PHP5.6 and PHP8', 'PHP')], [['Node', 'Node.js', 'Go'], ['SQL'], []], 'also at the end of a sentence')
+  t.eq([finds('Node.js and Go.', 'Node', 'Node.js', 'Go'), finds('SQL', 'SQL'), finds('PHP5.6 and PHP8', 'PHP')], [['Node', 'Go'], ['SQL'], []], 'also at the end of a sentence')
   t.eq(linkMentioned(store), 1, 'all of it is linked at once')
   t.eq([skillsAt(store, at('e_tern')).length, linkMentioned(store)], [1, 0], 'and only once')
   store.undo()
   t.eq(skillsAt(store, at('e_tern')).length, 0, 'in one step of undo')
   t.eq([useSkills(store, 'e_tern', 'go, Rust; rust, '), namesOf(store, skillsAt(store, at('e_tern')))], [2, ['Go', 'Rust']], 'several at once: those that are there are linked, the others are made')
   t.ok(at('r_back').skills.includes(skillsAt(store, at('e_tern'))[1].id) && !at('r_lead').skills.includes(skillsAt(store, at('e_tern'))[1].id), 'a new one goes on the resumes that take what is new')
-  const again = store.tx('x', (tx) => tx.create('skill', { name: 'go', group: 'Hobby' }))
-  t.eq([labelOf(store, at('b_go')), labelOf(store, at(again)), labelOf(store, at('b_pg'))], ['Go (Languages)', 'go (Hobby)', 'PostgreSQL'], 'two of the same name are told apart by their groups')
-  store.tx('x', (tx) => tx.remove(again))
   // on a resume
   const harbor = () => contentOf(store, at('r_back')).sections.find((one) => one.id === 'job').entries[0].details
   t.eq(harbor().map((one) => one.label), ['Tools'], 'a resume says nothing of it')
@@ -162,6 +159,28 @@ t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, rea
   linkSkill(store, 'e_harbor', 'b_docker', true)
   linkSkill(store, 'e_harbor', 'b_pg', false)
   t.eq([namesOf(store, skillsAt(store, at('e_harbor'))), harbor()[1].value], [['Kafka', 'Terraform', 'Docker'], 'Kafka, Terraform'], 'a skill that was deleted is in nobody\u2019s way')
+}
+
+// ---- a skill is one, whatever group it stands in ----
+{
+  const store = fresh()
+  const make = (type, fields) => store.tx('x', (tx) => tx.create(type, fields))
+  const back = ['PHP', 'GoLang', 'Rust', 'REST API', 'SOAP'].map((name) => make('skill', { name, group: 'Back-end' }))
+  const prog = ['php', 'Rust', 'Go', 'LaTeX'].map((name) => make('skill', { name, group: 'Programming' }))
+  store.tx('x', (tx) => tx.update(back[2], { level: 'daily' }))
+  const job = make('entry', { kind: 'job', title: 'Engineer', start: '2020-01', end: 'now' })
+  make('point', { entry: job, text: 'Used PHP, Go and Rust' })
+  const resume = store.get(addResume(store, { name: 'All' }))
+  const printed = () => contentOf(store, store.get(resume.id)).sections.find((one) => one.id === 'skills').groups.map((group) => group.name + ': ' + group.items.map((one) => one.name).join(', '))
+  t.eq(printed(), ['Back-end: PHP, GoLang, Rust, REST API, SOAP', 'Programming: LaTeX'], 'a resume never prints one twice')
+  t.eq([mentionedAt(store, store.get(job)).length, linkMentioned(store), namesOf(store, skillsAt(store, store.get(job))), mentionedAt(store, store.get(job)).length], [3, 3, ['PHP', 'GoLang', 'Rust'], 0], 'it is found and linked once')
+  t.eq([placesOf(store, back[0]).length, placesOf(store, prog[0]).length], [1, 1], 'and used where one of them is')
+  t.eq(addSkills(store, 'golang, PHP, Lua', 'New').map((id) => store.get(id).name), ['Lua'], 'nobody can write it down twice')
+  t.eq(twinsOf(store).map(({ keep, others, name }) => [name, store.value(keep, 'group'), others.length]), [['PHP', 'Programming', 1], ['GoLang', 'Programming', 1], ['Rust', 'Programming', 1]], 'what was, is found, and stays where the group would be left bare')
+  t.eq(makeOne(store), 3, 'one is made of each')
+  t.eq([printed(), namesOf(store, skillsAt(store, store.get(job))).sort(), store.value(store.get(prog[1]), 'level'), twinsOf(store)], [['Back-end: REST API, SOAP', 'Programming: PHP, Rust, GoLang, LaTeX'], ['GoLang', 'PHP', 'Rust'], 'daily', []], 'with its jobs, its resumes and its level')
+  store.undo()
+  t.eq(store.list('skill').length, 10, 'in one step of undo')
 }
 
 // ---- what stands on top, and a company with several roles ----

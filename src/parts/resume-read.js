@@ -1,6 +1,7 @@
 // What is in the file, as its pages, its commands and a resume need it. Pure: nothing here changes anything.
 import { newestFirst, stretchWords } from './resume-dates.js'
 import { KINDS } from './resume.js'
+import { once } from './skill-names.js'
 
 /** What each kind of entry is called: one of them, the button that adds one, its fields, and its section on a resume. */
 export const KIND = Object.freeze({
@@ -97,10 +98,10 @@ export function contentOf(store, resume) {
   const used = (rec) => {
     const mine = store.value(resume, 'jobSkills') === true ? store.value(rec, 'skills') || [] : []
     const names = mine.length ? store.list('skill').filter((one) => mine.includes(one.id) && on(one)).map((one) => value(one, 'name')) : []
-    return names.length ? [{ label: 'Skills', value: Array.from(new Set(names)).join(', ') }] : []
+    return names.length ? [{ label: 'Skills', value: once(names).join(', ') }] : []
   }
   // several roles at one company, one after the other: it is named at the first of them
-  const once = (all) => (store.value(resume, 'oneOrg') !== true ? all : all.map((one, i) => {
+  const named = (all) => (store.value(resume, 'oneOrg') !== true ? all : all.map((one, i) => {
     const above = all[i - 1]
     if (!above || !one.org || above.org.trim().toLowerCase() !== one.org.trim().toLowerCase()) return one
     return { ...one, org: '', web: one.web && above.web && one.web.link === above.web.link ? null : one.web, place: one.place === above.place ? '' : one.place }
@@ -109,9 +110,9 @@ export function contentOf(store, resume) {
   const summary = store.get(store.value(resume, 'summary') || '-')
   const section = {
     summary: () => ({ kind: 'text', text: summary ? value(summary, 'text') : '' }),
-    skills: () => ({ kind: 'skills', groups: groupsOf(store, store.list('skill').filter(on)).map((group) => ({ name: group.name, items: group.skills.map((rec) => ({ name: value(rec, 'name'), level: value(rec, 'level') })) })) }),
+    skills: () => ({ kind: 'skills', groups: groupsOf(store, once(store.list('skill').filter(on), (rec) => value(rec, 'name'))).map((group) => ({ name: group.name, items: group.skills.map((rec) => ({ name: value(rec, 'name'), level: value(rec, 'level') })) })) }),
   }
-  const entries = (kind) => ({ kind: 'entries', entries: once(inOrder(store, resume, kind).filter(on).map((rec) => ({
+  const entries = (kind) => ({ kind: 'entries', entries: named(inOrder(store, resume, kind).filter(on).map((rec) => ({
     title: value(rec, 'title'), org: value(rec, 'org'), place: store.value(resume, 'noPlaces') ? '' : value(rec, 'place'), when: whenOf(store, rec, by), web: webOf(value(rec, 'link')), about: value(rec, 'about'),
     points: pointsOf(store, rec.id).filter(on).map((one) => value(one, 'text')),
     details: [...detailsOf(store, rec.id).filter(on).map((one) => ({ label: value(one, 'label'), value: value(one, 'value') })), ...used(rec)],

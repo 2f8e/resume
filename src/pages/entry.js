@@ -3,7 +3,8 @@
 import { add, addPoints, show } from '../parts/resume-actions.js'
 import { isBackwards } from '../parts/resume-dates.js'
 import { detailsOf, isOn, KIND, pointsOf, titleOfEntry, whenOf } from '../parts/resume-read.js'
-import { labelOf, linkMentioned, linkSkill, mentionedAt, namesOf, skillsAt, useSkills } from '../parts/skill-use.js'
+import { linkMentioned, linkSkill, mentionedAt, namesOf, skillsAt, useSkills } from '../parts/skill-use.js'
+import { once, sameSkill } from '../parts/skill-names.js'
 import { button, h, icon } from '../shell/dom.js'
 import { openFields, openForm } from '../shell/forms.js'
 import { createPicker } from '../shell/picker.js'
@@ -130,14 +131,14 @@ export function mountEntry(ctx, at) {
       const words = h('span')
       const away = h('button', { type: 'button', class: 'rs-chip-btn', test: 'entry-skill', id: one, onclick: () => ctx.act('Unlink skill', () => linkSkill(store, at.id, one, false)) }, words, icon('x'))
       return { el: h('li', { class: 'rs-chip' }, away), paint(now) {
-        words.textContent = labelOf(store, now)
-        away.setAttribute('aria-label', 'Unlink ' + labelOf(store, now))
+        words.textContent = store.value(now, 'name')
+        away.setAttribute('aria-label', 'Unlink ' + store.value(now, 'name'))
         away.disabled = ctx.frozen()
       } }
     }
     const finder = createPicker(ctx, {
       test: 'entry-skill-find', label: 'Add a skill', placeholder: 'Add a skill, or several: Go, SQL',
-      options: () => store.list('skill').filter((one) => !(fieldNow('skills') || []).includes(one.id)).map((one) => ({ id: one.id, label: store.value(one, 'name'), line: store.value(one, 'group') || '' })),
+      options: () => once(store.list('skill'), (one) => store.value(one, 'name')).filter((one) => !skillsAt(store, store.get(at.id)).some((had) => sameSkill(store.value(had, 'name'), store.value(one, 'name')))).map((one) => ({ id: one.id, label: store.value(one, 'name'), line: store.value(one, 'group') || '' })),
       create: (text) => 'Add \u201c' + text + '\u201d',
       onPick: (value) => value && ctx.act('Link skill', () => {
         if (value.id) linkSkill(store, at.id, value.id, true)

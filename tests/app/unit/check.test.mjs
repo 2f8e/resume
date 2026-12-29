@@ -7,7 +7,7 @@ import { SCHEMA } from '../../../src/core/version.js'
 import { checkOf, fixAll, pastOf, setAside, spelled } from '../../../src/parts/check.js'
 import { matchOf } from '../../../src/parts/match.js'
 import { addResume } from '../../../src/parts/resume-actions.js'
-import { sameSkill } from '../../../src/parts/skill-use.js'
+import { sameSkill } from '../../../src/parts/skill-names.js'
 import { SAMPLE } from '../sample.mjs'
 
 const t = suite('check')
