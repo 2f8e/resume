@@ -10,9 +10,8 @@ import { recordPage } from '../shell/recordpage.js'
 import { createRows, keepPlace } from '../shell/rows.js'
 import { count, rowMenu, tick, whenField } from './common.js'
 import { KIND_OPTIONS, newResume } from './make.js'
-import { copyEntry, MORE, removeEntry, resumesWith } from './work.js'
+import { copyEntry, homeOf, placeOf, removeEntry, resumesWith } from './work.js'
 
-const homeOf = (kind) => 'history/' + (MORE.includes(kind) ? 'more' : kind)
 // What is worth writing down about a job; the last ones are nobody else's business
 const LABELS = [['Team', 'How many, and who'], ['Tools', 'What you worked with'], ['Budget', ''], ['Reported to', ''], ['Hours', 'Full time, 20 hours a week']]
 const OWN = [['Salary', ''], ['Reason for leaving', ''], ['Reference', 'Who speaks for you, and how to reach them']]
@@ -172,7 +171,7 @@ export function mountEntry(ctx, at) {
 
   return recordPage(ctx, at, {
     test: 'entry-page', what: words().one.toLowerCase(), name: 'title',
-    up: (rec) => ({ label: MORE.includes(store.value(rec, 'kind')) ? 'More' : store.value(rec, 'kind') === 'job' ? 'Jobs' : KIND[store.value(rec, 'kind')].section, path: homeOf(store.value(rec, 'kind')) }),
+    up: (rec) => ({ label: placeOf(store.value(rec, 'kind')), path: homeOf(store.value(rec, 'kind')) }),
     state: () => null,
     mark: (rec) => ({ text: initials(store.value(rec, 'org') || store.value(rec, 'title')), colour: 0 }),
     facts: (rec) => [{ icon: 'folder', text: store.value(rec, 'org') }, { icon: 'calendar', text: whenOf(store, rec) }].filter((one) => one.text),

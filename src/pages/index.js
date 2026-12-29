@@ -9,7 +9,7 @@ import { newContact, newEntry, newResume, newSkill, newSummary, openContact, ope
 import { mountResume } from './resume.js'
 import { forWhom, mountResumes } from './resumes.js'
 import { mountSkills } from './skills.js'
-import { MORE, mountWork } from './work.js'
+import { mountWork } from './work.js'
 
 const of = (ctx, rec, field) => ctx.store.value(rec, field) || ''
 const parentOf = (ctx, rec) => ctx.store.get(ctx.store.value(rec, 'entry'))
@@ -19,14 +19,19 @@ export const SCREEN = {
   pages: [
     { id: 'resumes', label: 'Resumes', icon: 'file', words: 'cv curriculum vitae pdf print templates', mount: mountResumes },
     { id: 'history', label: 'Experience', icon: 'folder', words: 'history career', views: [
-      { id: 'job', label: 'Jobs', icon: 'folder', words: 'work positions employment', mount: mountWork(['job']) },
-      { id: 'education', label: 'Education', icon: 'star', words: 'school university degree', mount: mountWork(['education']) },
-      { id: 'project', label: 'Projects', icon: 'board', words: 'portfolio', mount: mountWork(['project']) },
-      { id: 'more', label: 'More', icon: 'tag', words: 'certificates awards publications volunteering', mount: mountWork(MORE) },
+      { id: 'job', label: 'Jobs', icon: 'folder', words: 'work positions employment', mount: mountWork('job') },
+      { id: 'education', label: 'Education', icon: 'star', words: 'school university degree', mount: mountWork('education') },
+      { id: 'project', label: 'Projects', icon: 'board', words: 'portfolio', mount: mountWork('project') },
+      { id: 'certificate', label: 'Certificates', icon: 'check', words: 'licences courses', mount: mountWork('certificate') },
+      { id: 'award', label: 'Awards', icon: 'flag', words: 'prizes honours scholarships', mount: mountWork('award') },
+      { id: 'publication', label: 'Publications', icon: 'text', words: 'articles papers books talks', mount: mountWork('publication') },
+      { id: 'volunteer', label: 'Volunteering', icon: 'users', words: 'charity community', mount: mountWork('volunteer') },
+      { id: 'other', label: 'Other', icon: 'tag', words: 'memberships interests hobbies', mount: mountWork('other') },
     ] },
     { id: 'skills', label: 'Skills', icon: 'bolt', words: 'languages tools', mount: mountSkills },
     { id: 'me', label: 'About you', icon: 'user', words: 'name contact email phone address summary headline', mount: mountMe },
   ],
+  moved: { 'history/more': 'history/certificate' }, // until 2026.12.1 the last five were one page
   records: { resume: { page: 'resumes', mount: mountResume }, entry: { page: 'history', mount: mountEntry } },
   make: [
     { id: 'job', label: 'Job', icon: 'folder', run: (ctx) => newEntry(ctx) },

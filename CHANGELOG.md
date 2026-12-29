@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.2
+
+- Certificates, awards, publications, volunteering and other things each have their own place in the menu. They were together under "More".
+
 ## 2026.12.1
 
 The first version.
