@@ -3,6 +3,7 @@
 ## 2026.12.3
 
 - **A skill is one thing, whatever group it stands in.** One that was written down twice, such as PHP under two groups, or Go and GoLang, is linked, counted and printed once. The page of the skills says so, and makes one of them in one press.
+- **The check and the AI model no longer press for numbers.** The check blamed every recent job without one. Now it speaks of it once, when there is none on the whole resume.
 
 ## 2026.12.2
 

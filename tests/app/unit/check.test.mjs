@@ -36,8 +36,8 @@ t.eq(spelled('Coldfusion and Quickbooks, jquery on Github; see github.com/x, me@
 t.eq(kinds(of([['A', '2020-01', '2022-01', ['Developed 3 things', 'Led the team']]])), [], 'a good one has nothing')
 t.eq(kinds(of([['A', '2020-01', '2022-01', ['Developing 3 things', 'Lead the team']], ['B', '2022-02', 'now', ['Developing 4 more']]])), ['tense', 'tense'], 'the past, but only for what is over')
 t.eq(kinds(of([['A', '2020-01', '2022-01', ['Using PHP, MySQL, Redis and AWS', 'Worked with 2 vendors', 'Responsible for 5 servers']]])), ['tools', 'weak'], 'lists of tools and weak beginnings')
-t.eq(kinds(of([['A', '2020-01', '2022-01', ['Wrote the manual', 'Drew the plans']], ['Old', '2001', '2005', ['Wrote things', 'Drew things']]])), ['number'], 'no number at all, where it is not long ago')
-t.eq(kinds(of([['A', '2020-01', '2022-01', ['Made it four times faster', 'Drew the plans']]])), [], 'a number may be a word')
+const PLAIN = ['Wrote the manual', 'Drew the plans', 'Taught the others']
+t.eq([kinds(of([['A', '2020-01', '2022-01', PLAIN]])), kinds(of([['A', '2020-01', '2022-01', PLAIN], ['B', '2022-02', 'now', ['Writes it anew', 'Draws the rest', 'Teaches everybody']]])), kinds(of([['A', '2020-01', '2022-01', PLAIN], ['B', '2022-02', 'now', ['Writes it anew', 'Draws the rest', 'Teaches 3 people']]]))], [[], ['number'], []], 'numbers are spoken of once, when there is none on the whole resume, and no job is blamed for it')
 t.eq(kinds(of([['A', '2020-01', '2022-01', ['Ported the 2 ColdFusion applications to Laravel', 'Took the public ColdFusion application to Laravel']]])), ['twice'], 'the same said twice')
 t.eq([kinds(of([['A', '2017-01', '2019-01', ['Did 1']], ['B', '2020-01', 'now', ['Does 2']]])), kinds(of([['A', '2017-01', '2019-10', ['Did 1']], ['B', '2020-01', 'now', ['Does 2']]])), kinds(of([['A', '2010-01', 'now', ['Does 1']], ['B', '2015-01', '2016-01', ['Did 2']], ['C', '2019-01', '2020-01', ['Did 3']]]))], [['gap'], [], []], 'a gap, but not a short one, and none where another job went on')
 t.eq(kinds(of([['A', '2020', '2022', ['Did 1']], ['B', '2024', 'now', ['Does 2']]])), [], 'years alone are too rough for that')

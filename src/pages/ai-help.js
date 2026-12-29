@@ -11,7 +11,7 @@ const doubt = (text, given) => {
   const made = strangers(text, given)
   return made.length ? h('p', { class: 'rs-doubt', test: 'ai-doubt' }, 'Not in what you wrote: ' + made.slice(0, 8).join(', ') + '. Is it true?') : null
 }
-const asksOf = (asks) => (sentences(asks).length ? h('section', { class: 'rs-asks', test: 'ai-asks' }, h('h3', null, 'It would be stronger with'), h('ul', null, sentences(asks).slice(0, 4).map((one) => h('li', null, one)))) : null)
+const asksOf = (asks) => (sentences(asks).length ? h('section', { class: 'rs-asks', test: 'ai-asks' }, h('h3', null, 'It would help to know, if you do'), h('ul', null, sentences(asks).slice(0, 4).map((one) => h('li', null, one)))) : null)
 const CARE = 'A model can sound sure and be wrong. Read each word: you will be asked about it.'
 
 /** Better wordings of a bullet point. `take(text)` takes one over; without it the point itself is changed. */
@@ -22,7 +22,7 @@ export function helpPoint(ctx, id, { posting = '', company = '' } = {}) {
     test: 'ai-point', title: 'A better wording',
     intro: '\u201c' + store.value(store.get(id), 'text').replace(/\*\*|__/g, '') + '\u201d',
     sends: 'this bullet point, the others of the job with its title and company, details that are not only for you, and the skills you used there' + (posting ? ', and the posting' + (company ? ' of ' + company : '') : ''),
-    wish: 'What should it say or stress? A number helps most.',
+    wish: 'What should it say or stress?',
     question: (wish) => (asked = askPoint(store, store.get(id), { wish, posting })),
     show(value, { close, again }) {
       const given = givenIn(asked)

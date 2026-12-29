@@ -1,7 +1,7 @@
 // What could be better about a resume (docs/app/SPEC.md, "Check"). Pure, and without any model: rules that somebody who reads many
 // resumes would name at once. Each finding can be wrong, so each can be put aside for good.
 import { showWhen } from './resume-dates.js'
-import { detailsOf, entriesOf, isOn, pointsOf, titleOfEntry } from './resume-read.js'
+import { entriesOf, isOn, pointsOf, titleOfEntry } from './resume-read.js'
 
 const lower = (text) => String(text || '').toLowerCase()
 const flat = (text) => String(text || '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim()
@@ -75,11 +75,12 @@ export function checkOf(store, resume, { pages = 1, today = '9999-12-31' } = {})
   }
   for (const rec of jobs) if (!value(rec, 'start')) add('undated', rec.id, titleOfEntry(store, rec) + ' has no dates.', { entry: rec.id })
 
+  // One word about it for the whole resume, and only when there is no number at all. Many good things have none, and nobody should
+  // be made to look for one
+  if (jobs.length > 1 && every.length > 5 && !every.some(({ text }) => COUNTED.test(text))) add('number', 'all', 'No bullet point has a number. If you know one, such as how many or how long, it helps. If not, it is fine like this.')
+
   // ---- each job ----
   for (const { entry, points } of shown) {
-    const texts = points.map((one) => flat(value(one, 'text')))
-    const recent = value(entry, 'end') === 'now' || (value(entry, 'end') && months(today) - months(value(entry, 'end')) < 120)
-    if (store.value(entry, 'kind') === 'job' && recent && points.length > 1 && !texts.some((text) => COUNTED.test(text)) && !detailsOf(store, entry.id).some((one) => isOn(store, resume, one) && COUNTED.test(value(one, 'value')))) add('number', entry.id, 'Nothing at ' + (value(entry, 'org') || value(entry, 'title')) + ' has a number. How many, how much, how much faster?', { entry: entry.id })
     points.forEach((point, i) => {
       const twin = points.slice(0, i).find((other) => alike(value(other, 'text'), value(point, 'text')))
       if (twin) add('twice', point.id, 'This says much the same as \u201c' + flat(value(twin, 'text')).slice(0, 60) + '\u201d.', { entry: entry.id, point: point.id })
