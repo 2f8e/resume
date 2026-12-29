@@ -79,6 +79,7 @@
 .rs-order > li > span { flex: 1; min-width: 0; }
 
 /* ---- the pages of a resume, on the screen and in print ---- */
+[data-test="pick-skills-linked"] > h2, .rs-part-head + .rs-tick { margin-bottom: 8px; }
 [data-test="resume-page"] .pf-aside { flex: 1 1 0; max-width: 620px; }
 .rs-outs { display: flex; flex-wrap: wrap; gap: 8px; }
 .rs-sheets { display: flex; flex-direction: column; gap: 16px; }

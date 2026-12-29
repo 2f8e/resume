@@ -5,9 +5,9 @@ import { applicationsWith } from '../parts/apply-read.js'
 import { layOut, LOOKS } from '../parts/resume-layout.js'
 import { checkOf, fixAll, setAside } from '../parts/check.js'
 import { moveSection, pin, show, showAll } from '../parts/resume-actions.js'
-import { contentOf, detailsOf, entriesOf, fileName, groupsOf, inOrder, isBare, isOn, KIND, orderOf, personOf, pointsOf, reachOf, sectionName, textOf, whenOf } from '../parts/resume-read.js'
+import { contentOf, detailsOf, entriesOf, fileName, groupsOf, inOrder, isBare, isOn, KIND, orderOf, personOf, pointsOf, reachOf, sectionName, skillsBelow, textOf, whenOf } from '../parts/resume-read.js'
 import { ACCENTS, KINDS, TEMPLATES } from '../parts/resume.js'
-import { skillsAt, tickUsed } from '../parts/skill-use.js'
+import { showBelow, skillsAt, tickUsed } from '../parts/skill-use.js'
 import { button, fill, h, icon } from '../shell/dom.js'
 import { createList } from '../shell/listpage.js'
 import { pickButton } from '../shell/picker.js'
@@ -98,20 +98,36 @@ export function mountResume(ctx, at) {
       const detailList = h('ul', { class: 'rs-ticks rs-ticks-wide', test: 'pick-details' })
       const pointHead = h('div', { class: 'rs-under-head' }, h('span', null, 'Bullet points'), some.el)
       const detailHead = h('div', { class: 'rs-under-head' }, h('span', null, 'Details'))
-      const inside = h('div', { class: 'rs-under' }, pointHead, pointList, detailHead, detailList)
+      // the skills that were used there, while the resume shows them
+      const skillList = h('ul', { class: 'rs-chips', test: 'pick-below' })
+      const usedHead = h('div', { class: 'rs-under-head' }, h('span', null, 'Skills used there'))
+      const chips = new Map() // skill → its tick here
+      const chip = (skill) => {
+        if (!chips.has(skill)) {
+          const own = tick(ctx, { test: 'pick-below-skill', id: skill, read: () => ({ on: skillsBelow(store, rec(), now()).some((each) => each.id === skill), label: store.value(store.get(skill), 'name') }), set: (on) => ctx.act('Show skill', () => showBelow(store, at.id, one, skill, on)) })
+          chips.set(skill, { el: h('li', { class: 'rs-chip' }, own.el), paint: own.paint })
+        }
+        const made = chips.get(skill)
+        made.paint()
+        return made.el
+      }
+      const inside = h('div', { class: 'rs-under' }, pointHead, pointList, detailHead, detailList, usedHead, skillList)
       return { el: h('li', { class: 'rs-entry', test: 'pick-row', id: one }, h('div', { class: 'rs-tick-row' }, box.el, top, open), inside), paint() {
         box.paint()
         top.hidden = ctx.frozen() || !isOn(store, rec(), now()) || entriesOf(store, store.value(now(), 'kind')).filter((each) => isOn(store, rec(), each)).length < 2
         top.setAttribute('aria-pressed', String(pinned()))
         top.title = pinned() ? 'It stands on top. Press to put it back by its date' : 'Keep it above the others'
         const [p, d] = [points(), details()]
-        inside.hidden = !isOn(store, rec(), now()) || p.length + d.length === 0
+        const u = skillsBelow(store, rec(), now(), true)
+        inside.hidden = !isOn(store, rec(), now()) || p.length + d.length + u.length === 0
         if (inside.hidden) return
         pointHead.hidden = p.length === 0
         detailHead.hidden = d.length === 0
         some.paint()
         rows.arrange(pointList, p.map((each) => rows.of(each, pointRow)))
         rows.arrange(detailList, d.map((each) => rows.of(each, detailRow)))
+        usedHead.hidden = skillList.hidden = u.length === 0
+        rows.arrange(skillList, u.map((each) => chip(each.id)))
       } }
     }
     const kinds = KINDS.map((kind) => {
@@ -146,18 +162,19 @@ export function mountResume(ctx, at) {
       }
       return groups.get(name)
     }
-    const below = recordCheck(ctx, { id, field: 'jobSkills', label: 'Show below each job those you used there', test: 'resume-job-skills' })
     const only = button('Only those of the jobs on it', { class: 'pf-btn', test: 'pick-skills-used', icon: 'check', onclick: () => ctx.act('Choose skills', () => {
       tickUsed(store, at.id)
-      ctx.sayUndo(count(store.value(rec(), 'skills').length, 'skill', 'skills') + ' on it', 'skills')
+      ctx.sayUndo(count(store.value(rec(), 'skills').length, 'skill', 'skills') + ' in the section', 'skills')
     }) })
-    const linked = h('div', { class: 'rs-hint', test: 'pick-skills-linked' }, below.el, only)
-    const skills = h('section', { class: 'pf-card' }, h('header', { class: 'rs-part-head' }, h('h2', null, 'Skills'), skillHead.el), skillBox, linked)
+    const section = tick(ctx, { test: 'resume-skill-section', strong: true, read: () => ({ on: store.value(rec(), 'noSkills') !== true, label: 'Show a section with skills', line: 'Any you tick here, whether you used them at a job or learned them elsewhere.' }), set: (on) => set(on ? 'Show skills' : 'Leave out skills', { noSkills: on ? null : true }) })
+    const below = tick(ctx, { test: 'resume-job-skills', strong: true, read: () => ({ on: store.value(rec(), 'jobSkills') === true, label: 'Show below each job the skills you used there', line: 'Those you linked to it, whatever the section has. Untick single ones at the job, above.' }), set: (on) => set(on ? 'Show skills of jobs' : 'Leave out skills of jobs', { jobSkills: on }) })
+    const linked = h('section', { class: 'pf-card', test: 'pick-skills-linked' }, h('h2', null, 'Skills below each job'), below.el, h('p', { class: 'rs-dim rs-below-none' }, 'No skill is linked to a job on this resume yet. ', h('button', { type: 'button', class: 'rs-link', test: 'pick-to-skills', onclick: () => ctx.go('history/skills') }, 'Link them')))
+    const skills = h('section', { class: 'pf-card' }, h('header', { class: 'rs-part-head' }, h('h2', null, 'Skills section'), skillHead.el), section.el, skillBox, h('div', { class: 'rs-hint' }, only))
     const grows = recordCheck(ctx, { id, field: 'grows', label: 'Put on this resume whatever I add from now on', test: 'resume-grows' })
     const addMore = h('div', { class: 'pf-none-actions rs-start' }, button('New job', { class: 'pf-btn', test: 'pick-new-job', icon: 'plus', onclick: () => newEntry(ctx) }), button('New skills', { class: 'pf-btn', test: 'pick-new-skill', icon: 'plus', onclick: () => newSkill(ctx) }))
     const el = h('div', { class: 'pf-stack' },
       h('section', { class: 'pf-card pf-stack' }, headline.el, h('div', { class: 'rs-summary' }, summary.el, write), h('div', null, h('div', { class: 'rs-under-head' }, h('span', null, 'How they reach you'), reachHead.el), reach, noReach)),
-      kinds.map((one) => one.el), skills, addMore, grows.el)
+      kinds.map((one) => one.el), linked, skills, addMore, grows.el)
     const settle = keepPlace(ctx, el, 'li')
     return { el, paint() {
       headline.input.placeholder = personOf(store).headline || 'Software engineer'
@@ -174,9 +191,16 @@ export function mountResume(ctx, at) {
       const named = groupsOf(store)
       skills.hidden = named.length === 0
       skillHead.paint()
+      const used = entriesOf(store).some((one) => isOn(store, rec(), one) && skillsAt(store, one).length > 0)
       below.paint()
-      linked.hidden = !entriesOf(store).some((one) => isOn(store, rec(), one) && skillsAt(store, one).length > 0)
-      only.hidden = ctx.frozen()
+      below.el.hidden = !used
+      linked.querySelector('.rs-below-none').hidden = used
+      linked.hidden = named.length === 0 || entriesOf(store).length === 0
+      section.paint()
+      const open = store.value(rec(), 'noSkills') !== true
+      skillBox.hidden = !open
+      skillHead.el.hidden = skillHead.el.hidden || !open
+      only.hidden = ctx.frozen() || !used || !open
       const parts = named.map((one) => groupPart(one.name))
       rows.arrange(skillBox, parts.map((one) => one.el))
       parts.forEach((one) => one.paint())

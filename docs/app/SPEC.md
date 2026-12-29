@@ -12,7 +12,10 @@ The order of the entries is by date, the newest first, always. The order of the 
 
 ## Skills and where they were used
 
-An entry names the skills used there (`skills`). All else is worked out from that (`src/parts/skill-use.js`): where a skill was used, for how long, with times that overlap counted once, and which skills belong to the jobs on a resume. A resume shows them below each job only when that is ticked (`jobSkills`), and then only those that stand on it, as a detail called "Skills", so every template can.
+An entry names the skills used there (`skills`). All else is worked out from that (`src/parts/skill-use.js`): where a skill was used, for how long, with times that overlap counted once, and which skills belong to the jobs on a resume. On a resume there are two things, chosen apart, because they answer two questions:
+
+- **The section** says what somebody can do: any skill that is ticked (`skills`), whether it was used at a job or learned elsewhere. It can be left out as a whole without losing the choice (`noSkills`).
+- **Below each job** stands what was used there, when that is ticked (`jobSkills`): all that is linked to it, whatever the section has, less what is put off at that job (`offSkills`). It is a detail called "Skills", so every template can show it.
 
 **A skill is one thing.** "PHP" under Back-end and "PHP" under Programming are one skill that was written down twice, and so are "Go" and "GoLang" (`src/parts/skill-names.js`). It cannot be written down a second time, and one that is there twice from before is linked, counted and printed once. The page of the skills says so and makes one of them.
 

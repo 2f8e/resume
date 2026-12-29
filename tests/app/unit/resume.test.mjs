@@ -10,7 +10,7 @@ import { isBackwards, newestFirst, readWhen, showWhen, stretchWords } from '../.
 import { COLOURS, layOut, LOOKS } from '../../../src/parts/resume-layout.js'
 import { contentOf, entriesOf, fileName, groupsOf, orderOf, reachOf, textOf, webOf } from '../../../src/parts/resume-read.js'
 import { ACCENTS, TEMPLATES } from '../../../src/parts/resume.js'
-import { linkMentioned, linkSkill, makeOne, mentionedAt, monthsAt, namesOf, placesOf, skillsAt, tickUsed, twinsOf, useSkills } from '../../../src/parts/skill-use.js'
+import { linkMentioned, linkSkill, makeOne, mentionedAt, monthsAt, namesOf, placesOf, showBelow, skillsAt, tickUsed, twinsOf, useSkills } from '../../../src/parts/skill-use.js'
 import { pdfOf } from '../../../src/parts/pdf.js'
 import { PERSON, SAMPLE } from '../sample.mjs'
 
@@ -150,15 +150,24 @@ t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, rea
   t.eq(harbor().map((one) => one.label), ['Tools'], 'a resume says nothing of it')
   set(store, 'r_back', { jobSkills: true })
   t.eq(harbor()[1], { label: 'Skills', value: 'Go, PostgreSQL, Kafka, Terraform' }, 'until that is ticked')
+  const section = () => (contentOf(store, at('r_back')).sections.find((one) => one.id === 'skills') || { groups: [] }).groups.flatMap((group) => group.items.map((one) => one.name))
   show(store, 'r_back', at('b_kafka'), false)
-  t.eq(harbor()[1].value, 'Go, PostgreSQL, Terraform', 'and then only of those that are on it')
+  t.eq([harbor()[1].value, section().includes('Kafka')], ['Go, PostgreSQL, Kafka, Terraform', false], 'the section and the jobs are chosen apart: what is not in the one can stand below the other')
+  show(store, 'r_back', at('b_es'), true)
+  t.eq([section().includes('Spanish'), JSON.stringify(contentOf(store, at('r_back')).sections.find((one) => one.id === 'job')).includes('Spanish')], [true, false], 'a skill that belongs to no job stands in the section')
+  showBelow(store, 'r_back', 'e_harbor', 'b_tf', false)
+  t.eq([harbor()[1].value, section().includes('Terraform')], ['Go, PostgreSQL, Kafka', true], 'a single one can be left out at a job')
+  set(store, 'r_back', { noSkills: true })
+  t.eq([section(), harbor()[1].value, at('r_back').skills.includes('b_go')], [[], 'Go, PostgreSQL, Kafka', true], 'the section can be left out as a whole, and its choice is kept')
+  set(store, 'r_back', { noSkills: null, offSkills: 'x' })
+  t.eq(harbor()[1].value, 'Go, PostgreSQL, Kafka, Terraform', 'what somebody wrote there by hand does no harm')
   tickUsed(store, 'r_back')
   t.eq(at('r_back').skills.map((id) => store.value(at(id), 'name')).sort(), ['Go', 'Kafka', 'PostgreSQL', 'Python', 'Rust', 'SQL', 'Terraform'], 'exactly those of the jobs on it')
   // a skill that is gone
   store.tx('Delete', (tx) => tx.remove('b_go'))
   linkSkill(store, 'e_harbor', 'b_docker', true)
   linkSkill(store, 'e_harbor', 'b_pg', false)
-  t.eq([namesOf(store, skillsAt(store, at('e_harbor'))), harbor()[1].value], [['Kafka', 'Terraform', 'Docker'], 'Kafka, Terraform'], 'a skill that was deleted is in nobody\u2019s way')
+  t.eq([namesOf(store, skillsAt(store, at('e_harbor'))), harbor()[1].value], [['Kafka', 'Terraform', 'Docker'], 'Kafka, Terraform, Docker'], 'a skill that was deleted is in nobody\u2019s way')
 }
 
 // ---- a skill is one, whatever group it stands in ----

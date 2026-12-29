@@ -67,7 +67,9 @@ t.eq(kinds(of([['A', '2020-01', '2022-01', ['Built 1 boat', 'Built 2 cars', 'Bui
   all.store.tx('x', (tx) => tx.update(all.id, { jobSkills: true }))
   t.eq(all.found().map((one) => [one.kind, one.off, one.say]), [['tools', true, 'The skills below this job say PHP, MySQL, Redis as well. Only here: EC2.']], 'once it shows them the list says it twice, and what would be lost is named')
   all.store.tx('x', (tx) => tx.update(all.id, { skills: [] }))
-  t.eq(kinds(all), [], 'but only what is on the resume counts')
+  t.eq(kinds(all), ['tools'], 'whatever the section of the skills has')
+  all.store.tx('x', (tx) => tx.update(all.id, { offSkills: all.store.list('skill').map((one) => job.id + ' ' + one.id) }))
+  t.eq(kinds(all), [], 'but what is left out at this job is not said twice')
 }
 
 // ---- a posting beside a resume ----
@@ -80,6 +82,9 @@ t.eq(kinds(of([['A', '2020-01', '2022-01', ['Built 1 boat', 'Built 2 cars', 'Bui
   }
   t.eq(names('We use **Golang**, Postgres and TypeScript. You know [Kubernetes](https://k8s.example/Docker) and gRPC. We go far. Our Fund pays. AI, HRA.'), [['Go', 'PostgreSQL'], ['TypeScript'], ['gRPC', 'Kubernetes']], 'what is shown, what is not, and what they name besides')
   t.eq(names('Bluelamp DataLake with FooBar and PowerPoint, APIs', ['DataLake'])[2], ['FooBar', 'PowerPoint'], 'names with a capital inside are found, that of the company is not one')
+  store.tx('Below', (tx) => tx.update('r_back', { skills: [], jobSkills: true }))
+  t.eq(names('We use Kafka and TypeScript').slice(0, 2), [['Kafka'], ['TypeScript']], 'a skill that only stands below a job is shown as well')
+  store.undo()
   t.eq(names(''), [[], [], []], 'nothing is nothing')
   store.tx('Twice', (tx) => tx.create('skill', { name: 'go', group: 'Hobby' }))
   t.eq(names('Go')[0].length + names('Go')[1].length, 1, 'a skill in two groups is one')

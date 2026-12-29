@@ -1,6 +1,6 @@
 // Which skills were used where: an entry names them (`skills`), and everything else is worked out from that. Pure.
 import { put } from './resume-actions.js'
-import { detailsOf, entriesOf, pointsOf } from './resume-read.js'
+import { detailsOf, entriesOf, isOn, pointsOf, skillsBelow } from './resume-read.js'
 import { namesSkill, once, sameSkill } from './skill-names.js'
 
 /** The skills that were used at an entry, in the order of the skills. What was deleted since is left out. */
@@ -68,7 +68,19 @@ export function linkMentioned(store, found = mentioned(store)) {
   if (found.length) store.tx('Link skills', (t) => found.forEach(({ entry, skills }) => t.update(entry.id, { skills: plus(store, entry, skills.map((rec) => rec.id)) })))
   return found.reduce((n, one) => n + one.skills.length, 0)
 }
-/** On a resume exactly the skills that were used at what stands on it. */
+/** A skill below an entry on a resume, or not. */
+export function showBelow(store, resumeId, entryId, skillId, on) {
+  const now = store.value(store.get(resumeId), 'offSkills')
+  const key = entryId + ' ' + skillId
+  const rest = (Array.isArray(now) ? now : []).filter((one) => one !== key)
+  store.tx(on ? 'Show skill' : 'Leave out skill', (t) => t.update(resumeId, { offSkills: on ? rest : [...rest, key] }))
+}
+/** Whether a resume shows a skill anywhere: in its section, or below one of its entries. */
+export function shownOn(store, resume) {
+  const names = [...(store.value(resume, 'noSkills') === true ? [] : store.list('skill').filter((rec) => isOn(store, resume, rec))), ...entriesOf(store).filter((rec) => isOn(store, resume, rec)).flatMap((rec) => skillsBelow(store, resume, rec))].map((rec) => store.value(rec, 'name'))
+  return (skill) => names.some((name) => sameSkill(name, store.value(skill, 'name')))
+}
+/** The section of a resume has exactly the skills that were used at what stands on it. */
 export function tickUsed(store, resumeId) {
   const entries = store.value(store.get(resumeId), 'entries')
   const used = new Set(entriesOf(store).filter((rec) => entries.includes(rec.id)).flatMap((rec) => skillsAt(store, rec).map((one) => one.id)))

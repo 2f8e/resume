@@ -1,9 +1,8 @@
 // A posting beside a resume (docs/app/SPEC.md, "Match"): which of the person's skills it names, and which of them the resume shows.
 // Pure, and without any model: it finds what is written alike and knows nothing of what is meant.
 import { strangers } from './ai.js'
-import { isOn } from './resume-read.js'
 import { namesSkill, once, sameSkill } from './skill-names.js'
-import { placesOf } from './skill-use.js'
+import { placesOf, shownOn } from './skill-use.js'
 
 const lower = (text) => String(text || '').toLowerCase()
 // What postings name, for the list of what somebody might have and has not written down. It is not complete and need not be: a
@@ -18,11 +17,12 @@ const ODD = /^(?!\p{Lu}+s$)(?:\p{L}*\p{Ll}\p{Lu}\p{L}*|\p{Lu}{2,}\p{Ll}\p{L}*)$/
 export function matchOf(store, resume, posting, leave = []) {
   const text = String(posting || '').replace(/\]\([^)]*\)/g, ']').replace(/https?:\/\/\S+/g, ' ').replace(/[*#[\]_]/g, ' ')
   const all = store.list('skill').filter((rec) => namesSkill(text, store.value(rec, 'name')))
+  const isShown = shownOn(store, resume)
   const shown = []
   const off = []
-  // one that was written down twice is shown when one of them is
-  for (const rec of once([...all].sort((a, b) => Number(isOn(store, resume, b)) - Number(isOn(store, resume, a))), (one) => store.value(one, 'name'))) {
-    if (isOn(store, resume, rec)) shown.push(rec)
+  // one that was written down twice is one
+  for (const rec of once(all, (one) => store.value(one, 'name'))) {
+    if (isShown(rec)) shown.push(rec)
     else off.push({ skill: rec, at: placesOf(store, rec.id) })
   }
   const mine = store.list('skill').map((rec) => store.value(rec, 'name'))

@@ -1,9 +1,8 @@
 // What could be better about a resume (docs/app/SPEC.md, "Check"). Pure, and without any model: rules that somebody who reads many
 // resumes would name at once. Each finding can be wrong, so each can be put aside for good.
 import { showWhen } from './resume-dates.js'
-import { entriesOf, isOn, pointsOf, titleOfEntry } from './resume-read.js'
+import { entriesOf, isOn, pointsOf, skillsBelow, titleOfEntry } from './resume-read.js'
 import { namesSkill, sameSkill } from './skill-names.js'
-import { namesOf, skillsAt } from './skill-use.js'
 
 const lower = (text) => String(text || '').toLowerCase()
 const flat = (text) => String(text || '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim()
@@ -52,7 +51,7 @@ const alike = (a, b) => {
  * resume shows no skills there, such a line is the only place that says what was used, and is as it should be.
  */
 function saidBelow(store, resume, entry, line) {
-  const below = store.value(resume, 'jobSkills') === true ? namesOf(store, skillsAt(store, entry).filter((rec) => isOn(store, resume, rec))) : []
+  const below = skillsBelow(store, resume, entry).map((rec) => store.value(rec, 'name'))
   const tools = line.replace(TOOLS, '').replace(/^\s*(?:with|:)/i, '').split(/,|\band\b/).map((one) => one.replace(/[.\s]+$/, '').trim()).filter((one) => one && !/^more$/i.test(one))
   const has = (tool) => below.some((name) => sameSkill(name, tool) || namesSkill(tool, name))
   return { again: tools.filter(has), only: tools.filter((tool) => !has(tool)) }

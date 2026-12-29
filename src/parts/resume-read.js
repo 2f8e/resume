@@ -85,6 +85,14 @@ const SETS = Object.freeze({ contact: 'contacts', entry: 'entries', point: 'poin
 export const setFor = (type) => SETS[type]
 export const isOn = (store, resume, rec) => store.value(resume, SETS[rec.type]).includes(rec.id)
 
+const offSkills = (store, resume) => (Array.isArray(store.value(resume, 'offSkills')) ? store.value(resume, 'offSkills') : [])
+/** The skills that stand below an entry on a resume: those used there, whether or not the section of the skills has them. `all`: also those put off. */
+export function skillsBelow(store, resume, rec, all = false) {
+  const mine = store.value(resume, 'jobSkills') === true ? store.value(rec, 'skills') || [] : []
+  const off = all ? [] : offSkills(store, resume)
+  return mine.length ? once(store.list('skill').filter((one) => mine.includes(one.id)), (one) => store.value(one, 'name')).filter((one) => !off.includes(rec.id + ' ' + one.id)) : []
+}
+
 /**
  * What stands on a resume, and nothing else of the file: this is all that a template, a text and a PDF are given. A detail
  * that is only for the person is left out whatever the resume says, and so are notes.
@@ -96,9 +104,8 @@ export function contentOf(store, resume) {
   const by = dates === 'month' && store.value(resume, 'days') === true ? 'day' : dates
   // the skills of an entry are a detail of it like any other, so every template and every text knows how to show them
   const used = (rec) => {
-    const mine = store.value(resume, 'jobSkills') === true ? store.value(rec, 'skills') || [] : []
-    const names = mine.length ? store.list('skill').filter((one) => mine.includes(one.id) && on(one)).map((one) => value(one, 'name')) : []
-    return names.length ? [{ label: 'Skills', value: once(names).join(', ') }] : []
+    const names = skillsBelow(store, resume, rec).map((one) => value(one, 'name'))
+    return names.length ? [{ label: 'Skills', value: names.join(', ') }] : []
   }
   // several roles at one company, one after the other: it is named at the first of them
   const named = (all) => (store.value(resume, 'oneOrg') !== true ? all : all.map((one, i) => {
@@ -110,7 +117,7 @@ export function contentOf(store, resume) {
   const summary = store.get(store.value(resume, 'summary') || '-')
   const section = {
     summary: () => ({ kind: 'text', text: summary ? value(summary, 'text') : '' }),
-    skills: () => ({ kind: 'skills', groups: groupsOf(store, once(store.list('skill').filter(on), (rec) => value(rec, 'name'))).map((group) => ({ name: group.name, items: group.skills.map((rec) => ({ name: value(rec, 'name'), level: value(rec, 'level') })) })) }),
+    skills: () => ({ kind: 'skills', groups: groupsOf(store, once(store.list('skill').filter((rec) => store.value(resume, 'noSkills') !== true && on(rec)), (rec) => value(rec, 'name'))).map((group) => ({ name: group.name, items: group.skills.map((rec) => ({ name: value(rec, 'name'), level: value(rec, 'level') })) })) }),
   }
   const entries = (kind) => ({ kind: 'entries', entries: named(inOrder(store, resume, kind).filter(on).map((rec) => ({
     title: value(rec, 'title'), org: value(rec, 'org'), place: store.value(resume, 'noPlaces') ? '' : value(rec, 'place'), when: whenOf(store, rec, by), web: webOf(value(rec, 'link')), about: value(rec, 'about'),

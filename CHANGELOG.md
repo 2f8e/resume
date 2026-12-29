@@ -3,6 +3,7 @@
 ## 2026.12.3
 
 - **A skill is one thing, whatever group it stands in.** One that was written down twice, such as PHP under two groups, or Go and GoLang, is linked, counted and printed once. The page of the skills says so, and makes one of them in one press.
+- **The skills section and the skills below each job are chosen apart.** The section takes any skill you tick, also one that belongs to no job, and can be left out as a whole. Below each job stands what you linked to it, and single ones can be left out there. Until now a skill had to be in the section to be shown at a job.
 - **A line such as "Using PHP, MySQL and Redis" is left alone.** The check spoke against it even where nothing else on the resume said what was used. Now it does so only when the resume shows the skills below each job, names what only the line says, and offers to take it off.
 - **The check and the AI model no longer press for numbers.** The check blamed every recent job without one. Now it speaks of it once, when there is none on the whole resume.
 
