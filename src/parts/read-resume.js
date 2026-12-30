@@ -291,7 +291,7 @@ function skillsFrom(lines) {
 /**
  * `lines`: from readPdf(), readDocx() or linesOfText(). `links`: where links of it lead. → a draft:
  * { name, headline, contacts: [{ kind, value }], summary, entries: [{ kind, title, org, place, start, end, link, about, points, details }],
- *   skills: [{ name, group, level }], left: [text] }
+ *   skills: [{ name, group, level }], left: [text], references: [text] }. `references`: those of `left` that are about other people
  */
 export function readResume(raw, links = []) {
   // the name of a section can stand in the line of what follows it
@@ -307,7 +307,7 @@ export function readResume(raw, links = []) {
     if (id && !(line.size && parts.length > 1 && parts[1].size && line.size < parts[1].size - 0.6 && !line.bold)) parts.push({ id, size: line.size, lines: [] })
     else parts[parts.length - 1].lines.push(line)
   }
-  const draft = { name: '', headline: '', contacts: [], summary: '', entries: [], skills: [], left: [] }
+  const draft = { name: '', headline: '', contacts: [], summary: '', entries: [], skills: [], left: [], references: [] }
   const reach = (line) => MAIL.test(line.text) || WEB.test(line.text) || (PHONE.test(line.text) && line.text.replace(/\D/g, '').length >= 7)
   const top = parts.flatMap((part) => (part.id === 'top' || part.id === 'contact' ? part.lines : []))
   draft.contacts = contactsIn(top, links)
@@ -330,7 +330,10 @@ export function readResume(raw, links = []) {
     const mine = own.filter((line) => !placed.has(line))
     if (id === 'summary') paragraphs.push(...mine.map((line) => (line.bullet ? '- ' : '') + line.text))
     else if (id === 'skills') draft.skills.push(...skillsFrom(mine))
-    else if (id === 'none') draft.left.push(...mine.map((line) => line.text))
+    else if (id === 'none') {
+      draft.references.push(...mine.map((line) => line.text)) // other people: they are never handed on
+      draft.left.push(...mine.map((line) => line.text))
+    }
     else if (id !== 'contact' && mine.length) draft.entries.push(...entriesFrom(mine, id, draft.left))
   }
   draft.summary = paragraphs.join('\n').trim()

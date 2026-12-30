@@ -6,11 +6,12 @@ import { sheetFrame } from '../shell/filesheets.js'
 import { recordField } from '../shell/pieces.js'
 import { choiceField, dayField, dayWords, todayOf } from './common.js'
 
-const money = (n) => Math.round(n).toLocaleString()
-const plain = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
-/** "150,000", "150k", "$42.50" → a number. A comma before two figures at the end is a decimal one. */
+// written the same everywhere, so that what is shown is read back as the same number
+const plain = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+const money = (n) => plain(Math.round(n))
+/** "150,000", "150.000", "150k", "$42.50", "42,50" → a number. Three figures behind a comma or a dot are thousands, one or two are a part. */
 export function readNumber(text) {
-  const said = text.replace(/[\s\u00a0$\u20ac\u00a3]/g, '').replace(/,(\d{1,2})$/, '.$1').replace(/[,']/g, '')
+  const said = text.replace(/[\s\u00a0\u202f'$\u20ac\u00a3]/g, '').replace(/[,.](?=\d{3}(?!\d))/g, '').replace(/,(\d{1,2})(?=k?$)/i, '.$1')
   const m = /^(\d+(?:\.\d+)?)(k?)$/i.exec(said)
   return m ? { value: Number(m[1]) * (m[2] ? 1000 : 1) } : { problem: 'Not a number. Try \u201c150,000\u201d or \u201c42.50\u201d.' }
 }

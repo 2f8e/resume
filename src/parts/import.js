@@ -5,7 +5,7 @@ import { readPdf } from './read-pdf.js'
 import { linesOfText, readResume } from './read-resume.js'
 import { put } from './resume-actions.js'
 import { entriesOf, personOf } from './resume-read.js'
-import { sameSkill } from './skill-names.js'
+import { once, sameSkill } from './skill-names.js'
 import { filesIn } from './zip.js'
 
 /** A file somebody chose: → { draft, lines } or it throws in words. `lines`: its text, for whoever sorts it another way. */
@@ -57,7 +57,9 @@ export function takeOver(store, { name, headline, summary, contacts = [], entrie
       for (const text of one.points) put(store, t, 'point', { entry, text })
       for (const { label, value } of one.details) put(store, t, 'detail', { entry, label, value })
     }
-    for (const { name: skill, group, level } of skills) put(store, t, 'skill', said({ name: skill, group, level }))
+    // a skill is one thing: one that is there already is not written down again, although its group was ticked
+    const known = store.list('skill').map((rec) => store.value(rec, 'name'))
+    for (const { name: skill, group, level } of once(skills, (one) => one.name).filter((one) => !known.some((had) => sameSkill(had, one.name)))) put(store, t, 'skill', said({ name: skill, group, level }))
     return entries.length
   })
 }

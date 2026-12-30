@@ -38,7 +38,7 @@ const ALL = {
   askAnswer: [questions.askAnswer(store, store.get('q_1')), questions.askAnswer(store, store.get('q_2'), { wish: 'short' })],
   askPrepare: [questions.askPrepare(store, app)],
   askNote: ['followup', 'thanks'].map((kind) => questions.askNote(store, app, kind, { wish: 'x' })),
-  askSort: [questions.askSort(readPasted('Robin Sample\nEngineer\nPortland, Oregon | robin@example.com | (555) 010-0142\ngithub.com/robin-sample\n\nExperience\nEngineer, Quayside, 2021 - now\nCall me: 555-010-0142'))],
+  askSort: [questions.askSort(readPasted('Robin Sample\nEngineer\nPortland, Oregon | robin@example.com | (555) 010-0142\ngithub.com/robin-sample\n\nExperience\nEngineer, Quayside, 2021 - now\nCall me: 555-010-0142')), questions.askSort(readPasted('Robin Sample II, Ph.D.!\nEngineer\n\nExperience\nEngineer, Quayside, 2021 - now\n\nReferences\nSam Lee, head of Olive Street'))],
 }
 t.eq(Object.keys(questions).filter((name) => name.startsWith('ask')).sort(), Object.keys(ALL).sort(), 'every question there is, is looked at here')
 const MINE = ['Robin Sample', 'robin@', '555', 'robin-sample', 'robin.example', 'Portland, Oregon']
@@ -62,4 +62,6 @@ t.eq(fitted(match.schema, { asks: [{ ask: 'Go', shown: 'yes', where: ['1'], say:
 const strict = (one) => (one.type === 'object' ? one.additionalProperties === false && Object.keys(one.properties).every((key) => one.required.includes(key)) && Object.values(one.properties).every(strict) : one.type === 'array' ? strict(one.items) : true)
 t.ok(Object.values(ALL).flat().every((one) => strict(one.schema)), 'every form that is asked for is as the services want it')
 t.eq(AI_SERVICES.every((one) => SCREEN.services.includes(one)), true, 'and the app knows the services')
+t.eq(['Robin', 'Sam Lee'].filter((word) => ALL.askSort[1].prompt.includes(word)), [], 'a name the rules did not find stays here, and so do the people who speak for somebody')
+t.ok(ALL.askSort[1].prompt.includes('Quayside'), 'but the jobs go along')
 t.done()

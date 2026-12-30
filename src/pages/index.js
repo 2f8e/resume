@@ -23,9 +23,13 @@ import { openWordings } from './wordings.js'
 import { mountWorks } from './works.js'
 import { mountWork } from './work.js'
 
-const of = (ctx, rec, field) => ctx.store.value(rec, field) || ''
-const parentOf = (ctx, rec) => ctx.store.get(ctx.store.value(rec, 'entry'))
-const wordedIn = (ctx, rec) => parentOf(ctx, ctx.store.get(ctx.store.value(rec, 'point')))
+const of = (ctx, rec, field) => (rec ? ctx.store.value(rec, field) || '' : '') // what a record belongs to can be gone
+const parentOf = (ctx, rec) => ctx.store.get(ctx.store.value(rec, 'entry') || '-')
+// a bullet point can be gone while its wording is not: another copy of the file deleted one, and this one knew the other
+const wordedIn = (ctx, rec) => {
+  const point = ctx.store.get(ctx.store.value(rec, 'point') || '-')
+  return point ? parentOf(ctx, point) : null
+}
 const inEntry = { line: (ctx, rec) => of(ctx, parentOf(ctx, rec), 'title'), path: (ctx, rec) => 'entry/' + ctx.store.value(rec, 'entry') }
 
 export const SCREEN = {
@@ -71,7 +75,7 @@ export const SCREEN = {
     step: { icon: 'calendar', fields: ['text', 'notes', 'where'], line: (ctx, rec) => of(ctx, ctx.store.get(ctx.store.value(rec, 'application')), 'company'), path: (ctx, rec) => 'application/' + ctx.store.value(rec, 'application') + '/history' },
     entry: { icon: 'folder', fields: ['title', 'org', 'place', 'about', 'note'], mark: (ctx, rec) => ({ text: initials(of(ctx, rec, 'org') || of(ctx, rec, 'title')), colour: 0 }), line: (ctx, rec) => [KIND[ctx.store.value(rec, 'kind')].one, of(ctx, rec, 'org'), whenOf(ctx.store, rec)].filter(Boolean).join(' \u00b7 ') },
     point: { icon: 'text', fields: ['text'], ...inEntry },
-    wording: { icon: 'text', fields: ['text'], line: (ctx, rec) => of(ctx, wordedIn(ctx, rec), 'title'), path: (ctx, rec) => 'entry/' + wordedIn(ctx, rec).id, open: (ctx, rec) => openWordings(ctx, ctx.store.value(rec, 'point')) },
+    wording: { icon: 'text', fields: ['text'], line: (ctx, rec) => of(ctx, wordedIn(ctx, rec), 'title'), path: (ctx, rec) => (wordedIn(ctx, rec) ? 'entry/' + wordedIn(ctx, rec).id : 'history/job'), open: (ctx, rec) => (wordedIn(ctx, rec) ? openWordings(ctx, ctx.store.value(rec, 'point')) : ctx.go('history/job')) },
     detail: { icon: 'tag', fields: ['label', 'value'], ...inEntry },
     skill: { icon: 'bolt', fields: ['name', 'group'], line: (ctx, rec) => of(ctx, rec, 'group'), path: () => 'history/skills', open: (ctx, rec) => openSkill(ctx, rec.id) },
     answer: { icon: 'comment', fields: ['title', 'text'], path: () => 'applications/answers', open: (ctx, rec) => openAnswer(ctx, rec.id) },

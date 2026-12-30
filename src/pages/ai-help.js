@@ -116,7 +116,7 @@ export function helpSort(ctx, got, take) {
   openAsk(ctx, {
     test: 'ai-sort', title: 'Sort it with a model',
     intro: 'The rules of this app read most resumes, but not all. A model can sort the text once more. It is to copy your words and not to change them.',
-    sends: 'the text of this resume, without your name and the lines with your address, email or phone',
+    sends: 'the text of this resume, without the lines with your name, address, email or phone, and without your references. Read it first if you want to be sure',
     question: () => (asked = askSort(got)),
     show: (value, { close }) => [
       h('p', { class: 'pf-fs-text' }, 'It found ' + value.entries.length + ' entries and ' + value.skills.reduce((sum, one) => sum + one.names.length, 0) + ' skills. You look through them next.'),

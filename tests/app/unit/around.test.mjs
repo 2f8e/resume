@@ -6,6 +6,7 @@ import { createStore } from '../../../src/core/store.js'
 import { SCHEMA } from '../../../src/core/version.js'
 import { addApplication, addStep, markApplied, setState } from '../../../src/parts/apply-actions.js'
 import { needOf } from '../../../src/parts/apply-read.js'
+import { readNumber } from '../../../src/pages/offers.js'
 import { applicationsOf, calendarOf, datesAhead, goesOf, logTable, noteOf, offersOf, offerSums, peopleOf, readTime, referencesText, timeOf, timeWords, wentOf } from '../../../src/parts/around-read.js'
 
 const t = suite('around')
@@ -42,6 +43,8 @@ t.eq(['10:00-10:45', '14:00', '23:30-00:30'].filter((value) => [true, false].som
 }
 
 // ---- offers ----
+t.eq(['150,000', '150.000', '150k', '$42.50', '42,50', '1.234.567,50', '7', '1 200', '2.5k'].map((text) => readNumber(text).value), [150000, 150000, 150000, 42.5, 42.5, 1234567.5, 7, 1200, 2500], 'money as people write it, in several countries')
+t.eq(['a lot', '', '1-2'].filter((text) => !readNumber(text).problem), [], 'and what is none')
 {
   const store = fresh()
   const [a, b] = ['Acme', 'Bolt'].map((company) => addApplication(store, { company, state: 'offer' }))

@@ -313,7 +313,7 @@ export function mountApplication(ctx, at) {
 
   const page = recordPage(ctx, at, {
     test: 'application-page', what: 'application', name: 'company',
-    up: () => ({ label: 'Applications', path: 'applications' }),
+    up: () => ({ label: 'Applications', path: 'applications/all' }),
     mark: (one) => ({ text: initials(store.value(one, 'company')), colour: 2 }),
     state: (one) => STATES[stateOf(store, one)],
     facts(one) {

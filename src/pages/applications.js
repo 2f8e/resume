@@ -30,7 +30,7 @@ export function applicationMenu(ctx, app) {
     !isClosed(store, app) && state !== 'saved' && to('rejected', 'They said no', 'x'),
     !isClosed(store, app) && to('withdrawn', 'I no longer want it', 'archive'),
     { label: 'Delete', icon: 'trash', danger: true, test: 'application-delete', run: () => ctx.act('Delete application', () => {
-      if (ctx.state.get('page').startsWith('application/')) ctx.go('applications')
+      if (ctx.state.get('page').startsWith('application/')) ctx.go('applications/all')
       removeApplication(ctx, app.id)
     }) },
   ]

@@ -1,7 +1,8 @@
 // Applications as somebody uses them: from a posting to the answer, on a small phone and by keyboard.
 import { readFileSync } from 'node:fs'
 import { suite } from '../../lib/assert.mjs'
-import { launchApp, q, settled } from '../../lib/app.mjs'
+import { launchApp, q, sampleFile, settled } from '../../lib/app.mjs'
+import { extractDataText, parseDataText, serializeData, spliceFile } from '../../../src/core/format.js'
 import { PERSON } from '../sample.mjs'
 
 const t = suite('apply-pages')
@@ -10,6 +11,8 @@ const NOW = new Date(2026, 11, 29, 10, 0).getTime()
 const open = async (opts, days = 0) => {
   const page = await b.open(opts)
   page.setDefaultTimeout(4000)
+  page.errors = []
+  page.on('pageerror', (err) => page.errors.push(String(err)))
   await page.evaluate(([fields, now]) => {
     window.__ctx.now = () => now
     window.planfile.store.tx('Name', (tx) => tx.update('ws', fields))
@@ -138,6 +141,14 @@ const stories = {
     const file = await download(page, () => T('mail-pdf').tap())
     t.eq([file.name, file.text.slice(0, 5)], ['Robin Sample, resume.pdf', '%PDF-'], 'so the resume is saved, to be attached')
     t.ok(brought.head.includes('Robin Sample, resume.pdf') && brought.body === file.text, 'the PDF in the email is the same, byte for byte')
+    // a page whose letters a small PDF cannot hold goes in as a picture, and so it does here
+    await page.evaluate(() => window.planfile.store.tx('Letters', (tx) => tx.update('p_harbor1', { text: '\u6771\u4eac \u0645\u0631\u062d\u0628\u0627 \u041f\u0440\u0438\u0432\u0435\u0442' })))
+    await settled(page)
+    const odd = parts((await download(page, () => T('mail-draft').tap())).text)[2]
+    const same = await download(page, () => T('mail-pdf').tap())
+    t.ok(odd.body.startsWith('%PDF-') && odd.body.includes('DCTDecode') && odd.body === same.text, 'also one with letters from elsewhere')
+    await page.evaluate(() => window.planfile.store.undo())
+    await settled(page)
     t.ok(await page.evaluate(() => Array.from(document.querySelectorAll('.pf-sheet')).every((el) => el.scrollWidth <= el.clientWidth + 1)), 'all of it fits a small phone')
     await T('mail-sent').tap()
     t.ok((await T('applied-form').innerText()).includes('A copy of the email and the resume is kept'), 'then it is said to be sent')
@@ -294,6 +305,26 @@ const stories = {
     await page.context().close()
   },
 
+  'what was left behind by another copy of the file': async () => {
+    // an older app deletes a bullet point and an application, and knows nothing of what hangs below them
+    const whole = sampleFile(b.html)
+    const data = parseDataText(extractDataText(whole))
+    data.records = data.records.filter((one) => !['p_harbor2', 'a_blue'].includes(one.id))
+    const text = spliceFile(whole, serializeData(data), 'Sample')
+    const page = await open({ text })
+    for (const words of ['six engineers', 'Imani']) {
+      await page.keyboard.press('/')
+      await page.keyboard.type(words)
+      await page.waitForTimeout(150)
+      await page.keyboard.press('Enter')
+      await settled(page)
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
+    }
+    t.eq([await page.evaluate(() => !!window.planfile.store.get('v_harbor2')), page.errors], [true, []], 'searching for it breaks nothing')
+    await page.context().close()
+  },
+
   'offers side by side, and what works': async () => {
     const page = await open({ width: 320, height: 700, touch: true })
     const T = on(page)
@@ -314,6 +345,11 @@ const stories = {
     const best = await page.locator('dd[data-best="true"]').allInnerTexts()
     t.eq(best.map((one) => one.split('\n')[0]).sort(), ['150,000', '150,000 a year', '30', '78.13'], 'the best of each line is marked')
     await T('offers-close').tap()
+    await go(page, 'applications/people')
+    await go(page, 'application/a_blue')
+    await T('record-up').tap()
+    await settled(page)
+    t.eq(await page.evaluate(() => location.hash), '#/applications/all', 'the way up from an application leads to the applications, whatever was looked at last')
     await go(page, 'applications/works')
     t.eq([(await T('works-figures').innerText()).includes('Interviews'), (await page.locator('.pf-page').innerText()).includes('chance says more than any resume'), await fits(page)], [true, true, true], 'how it goes, with a word of caution')
     const file = await download(page, () => T('works-table').tap())

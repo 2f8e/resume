@@ -68,6 +68,9 @@ t.eq(['SENiOR PHP DEVELOPER/LiNUX ADMiN', 'HEAD OF THE KITCHEN', 'iOS Engineer',
   t.ok(![...found.entries, ...found.skills, ...found.contacts, found.name].some((one) => one.there), 'in an empty file all of it is new')
   takeOver(empty, { ...found, entries: found.entries.slice(0, 2) })
   t.eq([empty.value(empty.get('ws'), 'fullName'), empty.list('entry').length, empty.list('point').length, empty.list('skill').length, empty.list('summary').length, empty.value(empty.get(resume), 'entries').length], ['Robin Sample', 2, 5, 7, 1, 2], 'what was ticked is there, and on the resume that takes what is new')
+  takeOver(empty, { skills: [{ name: 'GoLang', group: 'X', level: '' }, { name: 'Nomad', group: 'X', level: '' }, { name: 'nomad', group: 'Y', level: '' }] })
+  t.eq(empty.list('skill').map((one) => one.name).slice(7), ['Nomad'], 'a skill that is there, by whatever name, is not written down twice')
+  empty.undo()
   empty.undo()
   t.eq([empty.list('entry').length, empty.list('skill').length, empty.value(empty.get('ws'), 'fullName')], [0, 0, null], 'as one step of undo')
 }
