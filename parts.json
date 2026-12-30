@@ -25,11 +25,18 @@
   },
   "pdf": {
    "from": "skeleton",
-   "version": "2026.12.43",
+   "version": "2026.12.47",
    "files": {
     "src/parts/pdf-fonts.js": "e9b3fa5879c6f6aef77a868fe6cca9cbee89450a1bbea7612a40be3f939c5640",
-    "src/parts/pdf-text.js": "912a723ec89d2e2c20085a63430c18d87083e6e9720ae7e17b05c302f73aec8d",
+    "src/parts/pdf-text.js": "784a69c34e79f165b3b63f194f33f2d892b3490540ddeb4747f2608749614bda",
     "src/parts/pdf.js": "b0caf851b7a1c8413b172af86b5fcdf773dee2cedbec685c7f7eae2101c5d9d6"
+   }
+  },
+  "zip": {
+   "from": "skeleton",
+   "version": "2026.12.47",
+   "files": {
+    "src/parts/zip.js": "3f200d46b3813967300c4e2f595816807bbcaeae0055a15110c4957fa2c42fe0"
    }
   }
  }

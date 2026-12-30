@@ -71,11 +71,13 @@ What was learned from a small model on a computer (gemma4, 2026-12-29): without 
 - an application, all of it but its letter, which is given only to `letterContent()`. No resume names a company somebody applied to, and neither do `show` and `export --md`. The company is in the name of the PDF file.
 - a `detail` with `own`. It is left out where the content is put together (`contentOf()`), whatever the lists of a resume say, and it is not offered there.
 
-A template, the text and the PDF are given what `contentOf()` returns and never a record. The file itself holds everything, and the app says so where a copy is downloaded.
+A template, the text, the Word file and the PDF are given what `contentOf()` returns and never a record. The file itself holds everything, and the app says so where a copy is downloaded.
 
 ## Pages
 
 `layOut()` (`src/parts/resume-layout.js`) turns the content into pages: texts and lines with their places, for the preview, the print and the PDF alike. A template is an entry of `STYLE` there. The `pdf` part of the skeleton writes the file, with the fonts every reader has: Helvetica and Times. They hold the letters of western Europe. A page with others goes in as a picture with its words behind it, and the preview says so.
+
+**For Word** (`src/parts/docx.js`) the same content is written once more, as a document somebody can go on writing in: a recruiter puts their own head on it, and some forms take nothing else. It has real headings and lists, one column whatever the template, and the fonts, sizes and colours of the template. It is not the pages: Word breaks the lines itself.
 
 A resume is first read by a program. So the words are real text in reading order, sections have their usual names, and nothing is said by a picture or a colour alone. "Side column" is the one template with two columns, and says what that can mean.
 

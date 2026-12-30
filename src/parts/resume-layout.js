@@ -25,12 +25,12 @@ const SOFT = 0.36
 const LINE = 0.78
 const LEAST = 8.5 // no text of a resume is made smaller than this to save a page
 const STEP = 0.02
-const FACTOR = { small: 0.93, normal: 1, large: 1.08 }
+export const FACTOR = { small: 0.93, normal: 1, large: 1.08 }
 const LIMIT = { any: Infinity, one: 1, two: 2 }
 
 // `edge`: at the left and right, `top`, `foot`: to the text. `body`, `name`, `line`, `title`: sizes. `lead`: the height of a line by
 // its size. `head`: how a section begins. `oneLine`: company and title stand in one line. `left`: a column for the dates
-const STYLE = {
+export const STYLE = {
   classic: { serif: true, edge: 58, top: 50, foot: 52, body: 10.8, lead: 1.26, name: 24, line: 12, title: 11.4, head: 'under', caps: true, centre: true, gap: 13, between: 8 },
   modern: { edge: 52, top: 54, foot: 50, body: 9.8, lead: 1.4, name: 26, line: 12.5, title: 12.4, head: 'plain', band: 9, colourOrg: true, gap: 16, between: 9 },
   compact: { edge: 40, top: 36, foot: 38, body: 9, lead: 1.28, name: 18, line: 10, title: 9.6, head: 'beside', caps: true, oneLine: true, gap: 9, between: 5 },

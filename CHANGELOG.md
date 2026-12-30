@@ -3,6 +3,7 @@
 ## 2026.12.4
 
 - **A bullet point can have several wordings.** On a resume, press the button beside a bullet point and say it in another way: that wording stands on this resume, and the usual one stays on the others. The check looks at the wording that is shown. With an AI model connected, it can suggest one for the job this resume goes to.
+- **Save for Word:** a resume or a cover letter as a .docx, for a recruiter who wants to edit it or a form that takes nothing else. It is under “Word or text”, beside “Save as PDF”.
 
 ## 2026.12.3
 

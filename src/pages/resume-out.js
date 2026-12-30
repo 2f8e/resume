@@ -1,5 +1,6 @@
-// A resume, or the letter that goes with it, on its way out of the app: as a PDF, in print and as text. All are drawn from what contentOf() gives, by the
+// A resume, or the letter that goes with it, on its way out of the app: as a PDF, in print, for Word and as text. All are drawn from what contentOf() gives, by the
 // layout the preview uses, so they are the same, and nothing else of the file is in them.
+import { DOCX, docxOf } from '../parts/docx.js'
 import { pdfOf } from '../parts/pdf.js'
 import { layOut } from '../parts/resume-layout.js'
 import { contentOf, fileName, personOf } from '../parts/resume-read.js'
@@ -40,12 +41,18 @@ export async function copyText(ctx, text, name) {
     ctx.layers.toast('The browser did not allow copying, so the text is among your downloads.', { kind: 'note', key: 'copied' })
   }
 }
-/** The button "As text" and what it offers. `read()` → { plain, md, name }; `md` is optional. */
+/** The same as a Word file: a document somebody can go on writing in, about as long as the pages. */
+export function saveWord(ctx, content, what, name) {
+  const person = personOf(ctx.store).name
+  ctx.planfile.file.downloadText(name + '.docx', docxOf(content, { title: [person, what].filter(Boolean).join(', '), author: person, at: new Date(ctx.now()).toISOString(), scale: pagesOf(content).scale }), DOCX)
+}
+/** The button "Word or text" and what it offers. `read()` → { content, what, plain, md, name }; `md` is optional. */
 export function textButton(ctx, test, read) {
   const file = (text, name, type) => ctx.planfile.file.downloadText(name, text, type)
-  const el = button('As text', { class: 'pf-btn', test, icon: 'text', 'aria-haspopup': 'menu', onclick: () => {
-    const { plain, md, name } = read()
+  const el = button('Word or text', { class: 'pf-btn', test, icon: 'text', 'aria-haspopup': 'menu', onclick: () => {
+    const { content, what, plain, md, name } = read()
     openMenu(ctx, el, [
+      { label: 'Save for Word', icon: 'download', test: 'text-word', run: () => ctx.act('Save the Word file', () => saveWord(ctx, content, what, name)) },
       { label: 'Copy the text', icon: 'copy', test: 'text-copy', run: () => copyText(ctx, plain, name) },
       { label: 'Save as a text file', icon: 'download', test: 'text-plain', run: () => file(plain, name + '.txt', 'text/plain') },
       md && { label: 'Save as Markdown', icon: 'download', test: 'text-md', run: () => file(md, name + '.md', 'text/markdown') },

@@ -368,7 +368,7 @@ export function mountResume(ctx, at) {
     const view = sheetView('preview')
     const text = textButton(ctx, 'resume-text', () => {
       const content = contentOf(store, rec())
-      return { plain: textOf(content), md: textOf(content, true), name: fileName(store) }
+      return { content, what: 'resume', plain: textOf(content), md: textOf(content, true), name: fileName(store) }
     })
     const save = button('Save as PDF', { class: 'pf-btn pf-primary', test: 'resume-pdf', icon: 'download', onclick: () => ctx.act('Save the PDF', () => savePdf(ctx, at.id)) })
     const print = button('Print', { class: 'pf-btn', test: 'resume-print', icon: 'print', onclick: () => out.print() })

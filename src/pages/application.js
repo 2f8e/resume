@@ -232,7 +232,7 @@ export function mountApplication(ctx, at) {
     const print = button('Print', { class: 'pf-btn', test: 'papers-print', icon: 'print', onclick: () => out.print() })
     const text = textButton(ctx, 'papers-text', () => {
       const { what, content } = papers()
-      return { ...(what === 'letter' ? { plain: letterText(content) } : { plain: textOf(content), md: textOf(content, true) }), name: fileName(store, company(), LABEL[what]) }
+      return { content, what: LABEL[what], ...(what === 'letter' ? { plain: letterText(content) } : { plain: textOf(content), md: textOf(content, true) }), name: fileName(store, company(), LABEL[what]) }
     })
     const about = h('p', { class: 'rs-dim', test: 'papers-about' })
     const mailed = h('div', { class: 'pf-card rs-offer', test: 'papers-mail' })
