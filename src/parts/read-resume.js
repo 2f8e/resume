@@ -121,7 +121,7 @@ const WEB = /\b(?:https?:\/\/)?(?:www\.)?(?:[\w-]+\.)+(?:com|org|net|io|dev|me|a
 const STATE = /\b(?:A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])\b/
 const FIRM = /\b(inc|llc|ltd|llp|corp|corporation|company|co|gmbh|ag|plc|group|partners|solutions|systems|services|technologies|studio|studios|labs|bank|hospital|agency|association|foundation|museum|university|college|school|institute|academy|church|library|department|center|centre)\b\.?/i
 /** Whether a piece of a line is a place: "Boise, ID", "Berlin, Germany", "Remote". */
-const isPlace = (text) => /^(remote|hybrid|on-?site)$/i.test(text) || (/^[A-Z\u00c0-\u00dd][\w\u00c0-\u017f.' -]{1,30},\s*[A-Z][A-Za-z. ]{1,20}(\s+\d{5})?$/.test(text) && !FIRM.test(text) && text.split(' ').length < 7)
+const isPlace = (text) => /^(remote|hybrid|on-?site)$/i.test(text) || (/^[A-Z\u00c0-\u00dd][\w\u00c0-\u017f.' -]{1,30},\s*[A-Z][A-Za-z. ]{1,20}(\s+\d{5})?$/.test(text) && !FIRM.test(text) && text.split(' ').length < 7 && !/,\s*(remote|hybrid)$/i.test(text))
 function contactsIn(lines, links) {
   const out = []
   const add = (kind, value) => {

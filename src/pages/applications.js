@@ -1,9 +1,12 @@
 // The applications: whom somebody wrote to, how each stands, and what is to be done about it.
+import { datesAhead, offersOf } from '../parts/around-read.js'
 import { setState } from '../parts/apply-actions.js'
 import { dayApplied, isClosed, needOf, resumeFor, stateOf, STATES, stepsOf, stepWord } from '../parts/apply-read.js'
 import { listPage } from '../shell/listpage.js'
-import { applicationRow, needMark, newApplication, newStep, openApplied } from './apply-make.js'
+import { applicationRow, needMark, newApplication, newStep, openApplied, saveCalendar } from './apply-make.js'
 import { dayWords, todayOf } from './common.js'
+import { openCompare } from './offers.js'
+import { openNote } from './people.js'
 
 /** How many need somebody today. */
 export const waiting = (ctx) => ctx.store.list('application').filter((app) => needOf(ctx.store, app, todayOf(ctx))).length
@@ -22,6 +25,8 @@ export function applicationMenu(ctx, app) {
   return [
     state === 'saved' && { label: 'I applied\u2026', icon: 'check', test: 'application-applied', run: () => openApplied(ctx, app.id) },
     !isClosed(store, app) && { label: 'New step\u2026', icon: 'calendar', test: 'application-step', run: () => newStep(ctx, app.id) },
+    !isClosed(store, app) && state !== 'saved' && { label: 'Ask how it stands\u2026', icon: 'mail', test: 'application-ask', run: () => openNote(ctx, app.id, 'followup') },
+    !isClosed(store, app) && stepsOf(store, app.id).done.some((step) => store.value(step, 'kind') === 'interview') && { label: 'Say thank you\u2026', icon: 'mail', test: 'application-thanks', run: () => openNote(ctx, app.id, 'thanks') },
     !isClosed(store, app) && state !== 'saved' && to('rejected', 'They said no', 'x'),
     !isClosed(store, app) && to('withdrawn', 'I no longer want it', 'archive'),
     { label: 'Delete', icon: 'trash', danger: true, test: 'application-delete', run: () => ctx.act('Delete application', () => {
@@ -36,7 +41,9 @@ export function mountApplications(ctx) {
   return listPage(ctx, {
     test: 'applications', title: 'Applications', search: 'Search applications',
     action: { label: 'New application', test: 'applications-new', run: () => newApplication(ctx) },
-    others: [{ label: 'Somebody gave me an address', icon: 'mail', test: 'applications-by-mail', when: () => store.list('application').length > 0, run: () => newApplication(ctx, { by: 'person' }) }],
+    others: [{ label: 'From an address', icon: 'mail', test: 'applications-by-mail', when: () => store.list('application').length > 0, run: () => newApplication(ctx, { by: 'person' }) },
+      { label: 'Calendar file', icon: 'calendar', test: 'applications-calendar', always: true, when: () => datesAhead(store).length > 0, run: () => saveCalendar(ctx, datesAhead(store)) },
+      { label: 'Compare offers', icon: 'chart', test: 'applications-offers', always: true, when: () => offersOf(store).length > 1, run: () => openCompare(ctx) }],
     lead() {
       const n = waiting(ctx)
       return n ? (n === 1 ? 'One needs you today.' : n + ' need you today.') : ''
@@ -67,7 +74,7 @@ export function mountApplications(ctx) {
     },
     empty({ which }) {
       if (store.list('application').length) return { title: which === 'closed' ? 'Nothing is closed' : 'Nothing is open', text: which === 'closed' ? 'What was accepted, turned down or given up is kept here.' : 'Everything you applied for has been decided.' }
-      return { title: 'Follow every application', text: 'The company and its posting, the cover letter, the resume you sent, and each step until they decide. You are reminded when it is time to ask.', actions: [{ label: 'New application', icon: 'plus', test: 'applications-first', run: () => newApplication(ctx) }, { label: 'Somebody gave me an address', icon: 'mail', test: 'applications-person', run: () => newApplication(ctx, { by: 'person' }) }] }
+      return { title: 'Follow every application', text: 'The company and its posting, the cover letter, the resume you sent, and each step until they decide. You are reminded when it is time to ask.', actions: [{ label: 'New application', icon: 'plus', test: 'applications-first', run: () => newApplication(ctx) }, { label: 'From an address', icon: 'mail', test: 'applications-person', run: () => newApplication(ctx, { by: 'person' }) }] }
     },
   })
 }

@@ -52,6 +52,18 @@ Somebody told you whom to write to. The app writes the email and takes the PDF a
 
 <img src="by-email.webp" width="860" alt="An email with a resume: whom it goes to, what it says, what goes with it, and how it can go">
 
+## Before the interview, and after it
+
+What they may ask and what you say, and what you ask them. Answers and stories are written once and used again.
+
+<img src="interview.webp" width="860" alt="The page of an application before an interview: the rounds, and the questions both ways">
+
+<img src="answers.webp" width="860" alt="Answers to what forms ask, and stories to tell">
+
+<img src="offers.webp" width="860" alt="Two offers side by side; the best of each line is marked">
+
+<img src="works.webp" width="860" alt="How many answered, by resume and by where the job was found">
+
 ## Match and check
 
 What a posting names beside what the resume shows; and what somebody who reads many resumes would notice.

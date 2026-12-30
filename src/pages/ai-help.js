@@ -1,8 +1,9 @@
 // Where an AI model helps in this app: a bullet point, a cover letter, a posting. What goes out is in src/parts/ai-questions.js; the
 // window is the skeleton's (ai-ask.js). Everything that comes back is offered, and nothing is taken over but by a press.
-import { askLetter, askMatch, askPoint, askSort, givenIn } from '../parts/ai-questions.js'
+import { askAnswer, askLetter, askMatch, askNote, askPoint, askPrepare, askSort, givenIn } from '../parts/ai-questions.js'
 import { sentences, strangers } from '../parts/ai.js'
 import { resumeFor } from '../parts/apply-read.js'
+import { noteOf } from '../parts/around-read.js'
 import { addWording } from '../parts/resume-actions.js'
 import { textOn, wordingOn } from '../parts/resume-read.js'
 import { button, h } from '../shell/dom.js'
@@ -125,5 +126,75 @@ export function helpSort(ctx, got, take) {
         take(value)
       } })),
     ],
+  })
+}
+
+/** A draft for an answer or a story. */
+export function helpAnswer(ctx, id) {
+  const { store } = ctx
+  const entry = store.get(store.value(store.get(id), 'entry') || '-')
+  let asked = null
+  openAsk(ctx, {
+    test: 'ai-answer', title: 'Draft it',
+    intro: '\u201c' + store.value(store.get(id), 'title') + '\u201d',
+    sends: 'the question, what you wrote so far, and ' + (entry ? 'the job it happened at' : 'your history') + ', without your name, contacts, notes and what is only for you',
+    wish: 'What should be in it?',
+    question: (wish) => (asked = askAnswer(store, store.get(id), { wish })),
+    show: (value, { close, again }) => [
+      h('p', { class: 'pf-fs-text pf-fs-dim' }, CARE), h('div', { class: 'pf-card rs-offer', test: 'ai-draft' }, h('p', null, value.text), doubt(value.text, givenIn(asked))), asksOf(value.asks),
+      h('div', { class: 'pf-form-foot' }, button(store.value(store.get(id), 'text') ? 'Put it in the place of yours' : 'Take it', { class: 'pf-btn pf-primary', test: 'ai-take', icon: 'check', onclick: () => ctx.act('Draft answer', () => {
+        if (!store.get(id)) return
+        store.tx('Draft answer', (t) => t.update(id, { text: value.text }))
+        close()
+        ctx.sayUndo('Taken over. Say it aloud once', 'answer')
+      }) }), button('Ask again, with an answer', { class: 'pf-btn', test: 'ai-again', icon: 'repeat', onclick: () => again() })),
+    ],
+  })
+}
+
+/** Questions for an interview, each put down with a press. */
+export function helpPrepare(ctx, id) {
+  const { store } = ctx
+  let asked = null
+  openAsk(ctx, {
+    test: 'ai-prepare', title: 'What may they ask?',
+    intro: 'A model reads the posting and your history, and says what is likely to come up.',
+    sends: 'the posting, and your whole history without your name, contacts, notes and what is only for you',
+    question: () => (asked = askPrepare(store, store.get(id))),
+    show(value, { close }) {
+      const put = (fields) => button('Put it down', { class: 'pf-btn', test: 'ai-put', icon: 'plus', onclick: (event) => ctx.act('Add question', () => {
+        if (!store.get(id)) return close()
+        store.tx('Add question', (t) => t.create('question', { application: id, ...fields }))
+        const el = event.target.closest('button')
+        el.disabled = true
+        el.querySelector('span').textContent = 'It is there'
+      }) })
+      const said = (one) => one.where.map((n) => asked.points.get(String(n).replace(/[^\d]/g, ''))).map((point) => point && store.get(point)).filter(Boolean).slice(0, 2).map((point) => store.value(point, 'text').replace(/\*\*|__/g, ''))
+      return [
+        h('p', { class: 'pf-fs-text pf-fs-dim' }, 'It guesses. The questions are likely, and not certain.'),
+        value.questions.slice(0, 8).map((one) => h('div', { class: 'pf-card rs-offer', test: 'ai-question' }, h('strong', null, one.question), h('p', null, one.tip), said(one).map((text) => h('p', { class: 'rs-quote' }, '\u201c' + text + '\u201d')), put({ title: one.question, ...(said(one).length ? { text: said(one).join('\n') } : {}) }))),
+        value.theirs.length > 0 && h('h3', { class: 'rs-import-head' }, 'What you could ask them'),
+        value.theirs.slice(0, 5).map((text) => h('div', { class: 'pf-card rs-offer', test: 'ai-theirs' }, h('p', null, text), put({ title: text, ask: true }))),
+        h('div', { class: 'pf-form-foot' }, button('Done', { class: 'pf-btn pf-primary', test: 'ai-done', onclick: () => close() })),
+      ]
+    },
+  })
+}
+
+/** The words of an email after a talk or a silence. `take(text)`: the whole email, with the greeting and the name that no model was told. */
+export function helpNote(ctx, id, kind, take) {
+  const { store } = ctx
+  openAsk(ctx, {
+    test: 'ai-note', title: 'Write the email',
+    sends: 'the role and the company, and what you add here. No name', wish: 'What should it mention?',
+    question: (wish) => askNote(store, store.get(id), kind, { wish }),
+    show(value, { close, again }) {
+      const parts = noteOf(store, store.get(id), kind).text.split('\n\n')
+      const words = [parts[0], ...sentences(value.paragraphs), parts[parts.length - 1]].join('\n\n')
+      return [h('div', { class: 'pf-card rs-offer', test: 'ai-draft' }, words.split('\n\n').map((one) => h('p', null, one))), h('div', { class: 'pf-form-foot' }, button('Take it', { class: 'pf-btn pf-primary', test: 'ai-take', icon: 'check', onclick: () => {
+        close()
+        take(words)
+      } }), button('Ask again', { class: 'pf-btn', test: 'ai-again', icon: 'repeat', onclick: () => again() }))]
+    },
   })
 }

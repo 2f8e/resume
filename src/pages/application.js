@@ -1,6 +1,7 @@
 // The page of one application: the job, its posting, the cover letter, what happened, and beside it the papers that go out.
 import { beginLetter, finishStep, markApplied, setState } from '../parts/apply-actions.js'
 import { dayApplied, hasLetter, letterText, needOf, papersNow, resumeFor, sentOf, stateOf, STATES, stepsOf, stepWord } from '../parts/apply-read.js'
+import { hasOffer, timeWords } from '../parts/around-read.js'
 import { addressOf } from '../parts/apply-mail.js'
 import { fileName, personOf, textOf, webOf } from '../parts/resume-read.js'
 import { matchOf } from '../parts/match.js'
@@ -14,10 +15,13 @@ import { recordPage } from '../shell/recordpage.js'
 import { askButton } from './ai-ask.js'
 import { helpLetter, helpMatch } from './ai-help.js'
 import { applicationMenu } from './applications.js'
-import { chooseLetter, keepPosting, lettersBeside, newStep, openApplied, openStep } from './apply-make.js'
+import { chooseLetter, keepPosting, lettersBeside, newStep, openApplied, openStep, saveCalendar } from './apply-make.js'
 import { mailDoubt, openMail } from './apply-send.js'
-import { count, dayWords, todayOf } from './common.js'
+import { count, dayWords, halfDay, todayOf } from './common.js'
 import { newResume, newSkill } from './make.js'
+import { offerCard } from './offers.js'
+import { openNote, peopleField } from './people.js'
+import { mountPrepare } from './prepare.js'
 import { pagesOf, printer, savePages, sheetView, textButton } from './resume-out.js'
 
 // where an application has no resume: one with nothing on it
@@ -51,9 +55,14 @@ export function mountApplication(ctx, at) {
     const field = (name, label, more) => recordField(ctx, { id, field: name, label, test: 'application-' + name, ...more })
     const fields = [field('role', 'Role'), field('place', 'Place', { placeholder: 'Town, or Remote' }), field('pay', 'Pay'), field('source', 'Where you found it', { placeholder: 'LinkedIn, a friend, \u2026' }), field('contact', 'Who you talk to', { placeholder: 'Dana Smith, recruiter' }), field('reach', 'How to reach them', { placeholder: 'Email or phone' }), field('link', 'Address of the posting', { placeholder: 'example.com/jobs/12' })]
     const note = field('note', 'Notes', { long: true, placeholder: 'What to ask, what to mention. Only for you.' })
-    return { el: h('div', { class: 'pf-stack' },
+    const people = peopleField(ctx, at)
+    const offer = offerCard(ctx, at)
+    return { el: h('div', { class: 'pf-stack' }, offer.el,
       h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, 'How it stands'), h('div', { class: 'pf-seg', role: 'group', 'aria-label': 'How it stands', test: 'states' }, states.map((one) => one.el))), h('div', { class: 'rs-summary' }, resume.el, open, make)),
-      h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-pair' }, fields.map((one) => one.el)), note.el)), paint() {
+      h('section', { class: 'pf-card pf-stack' }, h('div', { class: 'pf-pair' }, fields.map((one) => one.el)), people.el, note.el)), paint() {
+      offer.el.hidden = !hasOffer(store, rec())
+      if (!offer.el.hidden) offer.paint()
+      people.paint()
       for (const one of states) {
         one.el.setAttribute('aria-pressed', String(stateOf(store, rec()) === one.state))
         one.el.disabled = ctx.frozen()
@@ -182,14 +191,17 @@ export function mountApplication(ctx, at) {
         const { ahead, done } = stepsOf(store, at.id)
         const row = (step, open) => {
           const day = store.value(step, 'day')
-          return { id: step.id, title: stepWord(store, step), line: store.value(step, 'text') || '', facts: [day ? dayWords(day, today) : ''], open: () => openStep(ctx, step.id), state: open && day && day <= today ? { word: day === today ? 'Today' : 'Late', tone: 'warn' } : null, ...(open ? { tick: { on: false, label: 'Done', run: () => ctx.act('Done', () => finishStep(store, step.id, true)) } } : {}) }
+          return { id: step.id, title: stepWord(store, step), line: store.value(step, 'text') || '', facts: [[day ? dayWords(day, today) : '', timeWords(store.value(step, 'time'), halfDay())].filter(Boolean).join(', ')], open: () => openStep(ctx, step.id), state: open && day && day <= today ? { word: day === today ? 'Today' : 'Late', tone: 'warn' } : null, ...(open ? { tick: { on: false, label: 'Done', run: () => ctx.act('Done', () => finishStep(store, step.id, true)) } } : {}) }
         }
         return { groups: [{ id: 'ahead', title: 'To come', rows: ahead.map((step) => row(step, true)) }, { id: 'done', title: 'So far', rows: done.map((step) => row(step, false)) }] }
       },
       empty: () => ({ title: 'Nothing happened yet', text: 'Calls, interviews, tasks and what you want to be reminded of.', actions: [{ label: 'New step', icon: 'plus', test: 'step-first', run: () => newStep(ctx, at.id) }] }),
     })
-    return { el: h('div', { class: 'pf-stack' }, h('div', { class: 'pf-none-actions rs-start' }, add), list.el), paint() {
+    const dates = () => stepsOf(store, at.id).ahead.filter((step) => store.value(step, 'day'))
+    const calendar = button('Into your calendar', { class: 'pf-btn', test: 'steps-calendar', icon: 'calendar', onclick: () => saveCalendar(ctx, dates()) })
+    return { el: h('div', { class: 'pf-stack' }, h('div', { class: 'pf-none-actions rs-start' }, add, calendar), list.el), paint() {
       list.paint()
+      calendar.hidden = dates().length === 0
       add.hidden = ctx.frozen() || list.rows().length === 0
     } }
   }
@@ -270,10 +282,10 @@ export function mountApplication(ctx, at) {
     if (doubt) return { text: 'Nobody knows whether your email to ' + doubt.to + ' was sent.', tone: 'warn', actions: [{ label: 'Settle it\u2026', test: 'next-doubt', icon: 'mail', run: () => openMail(ctx, at.id) }] }
     if (need && need.what === 'due') {
       const { step } = need
-      return { text: stepWord(store, step) + ', ' + dayWords(store.value(step, 'day'), today) + (store.value(step, 'text') ? ': ' + store.value(step, 'text').split('\n')[0] : '') + '.', tone: 'warn', actions: [{ label: 'Done', test: 'next-done', icon: 'check', run: () => ctx.act('Done', () => {
+      return { text: stepWord(store, step) + ', ' + dayWords(store.value(step, 'day'), today) + (store.value(step, 'text') ? ': ' + store.value(step, 'text').split('\n')[0] : '') + '.', tone: 'warn', actions: [store.value(step, 'kind') === 'followup' && { label: 'Write to them\u2026', test: 'next-write', icon: 'mail', run: () => openNote(ctx, at.id, 'followup') }, { label: 'Done', test: 'next-done', icon: 'check', run: () => ctx.act('Done', () => {
         finishStep(store, step.id, true)
         ctx.sayUndo('Done', 'step')
-      }) }, { label: 'Another day\u2026', test: 'next-later', quiet: true, run: () => openStep(ctx, step.id) }] }
+      }) }, { label: 'Another day\u2026', test: 'next-later', quiet: true, run: () => openStep(ctx, step.id) }].filter(Boolean) }
     }
     if (state === 'saved') {
       const letter = !hasLetter(store, one) && { label: 'Write a cover letter', test: 'next-letter', quiet: true, run: () => ctx.go('application/' + at.id + '/letter') }
@@ -282,8 +294,9 @@ export function mountApplication(ctx, at) {
       if (to) return { text: 'Not sent yet. It goes to ' + to.address + '.', tone: 'info', actions: [{ label: 'Write the email\u2026', test: 'next-mail', icon: 'mail', run: () => openMail(ctx, at.id) }, { label: 'I applied\u2026', test: 'next-applied', quiet: true, run: () => openApplied(ctx, at.id) }, letter].filter(Boolean) }
       return { text: 'Not sent yet. Save the PDF, send it to them, and say so here: a copy is kept.', tone: 'info', actions: [{ label: 'I applied\u2026', test: 'next-applied', icon: 'check', run: () => openApplied(ctx, at.id) }, letter].filter(Boolean) }
     }
+    if (need && need.what === 'answer') return { text: 'They want an answer to their offer ' + (need.day < today ? 'since ' : 'by ') + dayWords(need.day, today) + '.', tone: 'warn', actions: [{ label: 'I accept', test: 'next-accept', icon: 'check', run: () => change('accepted') }, { label: 'I decline', test: 'next-decline', quiet: true, run: () => change('withdrawn') }] }
     if (state === 'offer') return { text: 'They made you an offer.', tone: 'good', actions: [{ label: 'I accept', test: 'next-accept', icon: 'check', run: () => change('accepted') }, { label: 'I decline', test: 'next-decline', quiet: true, run: () => change('withdrawn') }] }
-    if (need) return { text: 'No word for ' + need.days + ' days.', tone: 'warn', actions: [{ label: 'Plan to ask\u2026', test: 'next-ask', icon: 'calendar', run: () => newStep(ctx, at.id, 'followup') }, { label: 'They said no', test: 'next-no', quiet: true, run: () => change('rejected') }] }
+    if (need) return { text: 'No word for ' + need.days + ' days.', tone: 'warn', actions: [{ label: 'Ask how it stands\u2026', test: 'next-ask', icon: 'mail', run: () => openNote(ctx, at.id, 'followup') }, { label: 'They said no', test: 'next-no', quiet: true, run: () => change('rejected') }] }
     const [step] = stepsOf(store, one.id).ahead
     return step ? { text: 'Next: ' + stepWord(store, step).toLowerCase() + ', ' + dayWords(store.value(step, 'day'), today) + '.', tone: 'plain', actions: [] } : null
   }
@@ -313,6 +326,7 @@ export function mountApplication(ctx, at) {
       { id: 'posting', label: 'Posting', state: (one) => (store.value(one, 'posting') ? { word: 'Kept', tone: 'plain' } : null), mount: mountPosting },
       { id: 'match', label: 'Match', state: (one) => (store.value(one, 'posting') ? matchState(one) : null), mount: mountMatch },
       { id: 'letter', label: 'Cover letter', state: (one) => (hasLetter(store, one) ? { word: 'Written', tone: 'plain' } : null), mount: mountLetter },
+      { id: 'prepare', label: 'Interview', state: (one) => { const n = store.children(one.id, 'question').length; return n ? { word: count(n, 'question', 'questions'), tone: 'plain' } : null }, mount: () => mountPrepare(ctx, at) },
       { id: 'history', label: 'History', state: (one) => ({ word: String(store.children(one.id, 'step').length), tone: 'plain' }), mount: mountHistory },
       { id: 'papers', label: 'What you send', aside: true, state: (one) => (sentOf(store, one) ? { word: 'Sent', tone: 'good' } : null), mount: mountPapers },
     ],

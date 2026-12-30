@@ -7,10 +7,10 @@ const after = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000
 export const addApplication = (store, fields) => store.tx('Add application', (t) => t.create('application', said(fields)))
 
 /** Something that happened, or with a day to come something that is planned. An interview says that it has come so far. → its id */
-export function addStep(store, id, { kind, day, text }, today) {
+export function addStep(store, id, { kind, day, text, time, where }, today) {
   return store.tx('Add step', (t) => {
     if (kind === 'interview' && ['saved', 'applied'].includes(stateOf(store, store.get(id)))) t.update(id, { state: 'interview' })
-    return t.create('step', said({ application: id, kind, day, text, open: day > today ? true : null }))
+    return t.create('step', said({ application: id, kind, day, time, where, text, open: day > today ? true : null }))
   })
 }
 export const finishStep = (store, id, done) => store.tx(done ? 'Done' : 'Not done yet', (t) => t.update(id, { open: done ? null : true }))

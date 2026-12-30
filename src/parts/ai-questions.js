@@ -114,5 +114,35 @@ export function sortedByModel(value, draft) {
     left: [],
   }
 }
+/** An answer to a question of a form, or a story for an interview. `entry`: where the story happened. */
+export function askAnswer(store, answer, { wish = '' } = {}) {
+  const value = (field) => plain(store.value(answer, field))
+  const entry = store.get(store.value(answer, 'entry') || '-')
+  const story = store.value(answer, 'kind') === 'story'
+  return {
+    system: `You help somebody ${story ? 'tell a story in a job interview' : 'answer a question that application forms ask'}.\n${HONEST}\nWrite as the person, in the first person, as they would say it aloud. ${story ? 'First what the matter was, then what they did themselves, then how it ended, in 80 to 140 words' : '40 to 100 words'}. No headings and no list. When the facts do not hold an answer, write what can be said and ask for the rest in "asks", at most three short questions.`,
+    prompt: (story ? 'The story is about: ' : 'The question: ') + value('title') + (value('text') ? '\n\nWhat they have so far:\n' + value('text') : '') + '\n\nWhat they have done:\n' + (entry ? told(store, entry) : history(store, null)) + wished(wish),
+    schema: shape({ text: str, asks: list(str) }),
+  }
+}
+/** What they may ask in an interview for this job, with the bullet points that answer it, and what to ask them. */
+export function askPrepare(store, app) {
+  const points = new Map()
+  const entries = entriesOf(store).map((entry) => told(store, entry, { ids: points })).join('\n\n')
+  return {
+    points,
+    system: `You prepare somebody for a job interview.\n${STRANGER}\nGive at most eight questions that this company is likely to ask, the likeliest first: about what the posting asks for, about gaps between it and the facts, and one or two about working together. In "tip" say in one sentence what a good answer shows, only by what is written in the facts. In "where" put the numbers of the bullet points that help with the answer, or nothing. In "theirs" give at most five questions the person can ask them, about this job and not about any job. Do not add facts.`,
+    prompt: 'The job: ' + plain(store.value(app, 'role')) + '\n\n' + fence(store.value(app, 'posting')) + '\n\nWhat they have done:\n' + entries,
+    schema: shape({ questions: list(shape({ question: str, tip: str, where: list(str) })), theirs: list(str) }),
+  }
+}
+/** The middle of an email: after "Hi Dana," and before "Best regards". No name goes out. `kind`: 'followup' or 'thanks'. */
+export function askNote(store, app, kind, { wish = '' } = {}) {
+  return {
+    system: `You write a short email for somebody who applied for a job.\n${HONEST}\n${kind === 'thanks' ? 'It says thank you after an interview.' : 'They have not heard anything for some time. It asks politely how it stands.'} Two short paragraphs, 40 to 90 words together, friendly and plain. Leave out the greeting, the end and every name: the app puts them in.`,
+    prompt: 'The job: ' + [plain(store.value(app, 'role')), plain(store.value(app, 'company'))].filter(Boolean).join(', ') + wished(wish),
+    schema: shape({ paragraphs: list(str) }),
+  }
+}
 /** The words that were given, to look for what an answer made up. */
 export const givenIn = ({ prompt }) => prompt

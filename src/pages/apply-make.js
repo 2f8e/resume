@@ -2,19 +2,20 @@
 import { addApplication, addStep, letterLike, markApplied } from '../parts/apply-actions.js'
 import { dayApplied, hasLetter, isClosed, needOf, papersNow, PLANNED, resumeFor, stateOf, STATES, STEPS, stepsOf, stepWord, titleOfApplication } from '../parts/apply-read.js'
 import { addressIn, companyIn } from '../parts/apply-mail.js'
+import { calendarOf } from '../parts/around-read.js'
 import { readPosting } from '../parts/posting.js'
 import { h } from '../shell/dom.js'
 import { filePick, readFileText } from '../shell/filesheets.js'
 import { openFields, openForm } from '../shell/forms.js'
 import { initials } from '../shell/pieces.js'
-import { choiceField, count, dayField, dayWords, todayOf } from './common.js'
+import { choiceField, count, dayField, dayWords, timeField, todayOf } from './common.js'
 
 /** What an application needs today, as a mark. It is short, because it stands beside the name on a phone; its page says more. */
 export function needMark(ctx, app) {
   const { store } = ctx
   const need = needOf(store, app, todayOf(ctx))
   if (!need) return null
-  return { word: need.what === 'due' ? stepWord(store, need.step) : 'No word yet', tone: 'warn' }
+  return { word: need.what === 'due' ? stepWord(store, need.step) : need.what === 'answer' ? 'Answer them' : 'No word yet', tone: 'warn' }
 }
 /** An application as a row, on whichever page it stands. */
 export function applicationRow(ctx, app) {
@@ -159,11 +160,20 @@ export function newStep(ctx, id, kind = 'interview') {
     fields: [
       { id: 'kind', label: 'What', kind: 'choice', value: kind, options: PLANNED.map((one) => ({ id: one, label: STEPS[one] })) },
       { id: 'day', label: 'When', kind: 'smart', value: today, required: 'Say on which day.', ...dayField(ctx, true) },
-      { id: 'text', label: 'About it', kind: 'long', placeholder: '10:00 with Dana, by video' },
+      { id: 'time', label: 'At what time', kind: 'smart', when: (now) => ['interview', 'call'].includes(now.kind), ...timeField(ctx) },
+      { id: 'where', label: 'Where', placeholder: 'The address, or the link to the call', when: (now) => ['interview', 'call'].includes(now.kind) },
+      { id: 'text', label: 'About it', kind: 'long', placeholder: 'With Dana and the head of the team' },
     ],
     told: ({ day }) => (day && day > today ? 'You are reminded on that day.' : ''),
     run: (values) => void addStep(store, id, values, today),
   })
+}
+/** Steps as a file that a calendar opens. Opened again after a change, it changes what is there. */
+export function saveCalendar(ctx, steps) {
+  const { store } = ctx
+  const app = steps.length === 1 ? store.get(store.value(steps[0], 'application')) : null
+  ctx.planfile.file.downloadText((app ? [stepWord(store, steps[0]), store.value(app, 'company')].join(', ') : 'Applications, dates') + '.ics', calendarOf(store, steps, new Date(ctx.now()).toISOString()), 'text/calendar')
+  ctx.layers.toast('Open the file, and your calendar takes it over.', { key: 'calendar' })
 }
 export function openStep(ctx, id) {
   const { store } = ctx
@@ -173,8 +183,11 @@ export function openStep(ctx, id) {
     fields: [
       ...(PLANNED.includes(kind) ? [choiceField(ctx, { id: () => id, field: 'kind', label: 'What', options: PLANNED.map((one) => [one, STEPS[one]]), test: 'edit-step-kind' })] : []),
       { field: 'day', label: 'When', keep: true, test: 'edit-step-day', ...dayField(ctx, true) },
+      ...(['interview', 'call', 'task'].includes(kind) || store.value(store.get(id), 'time') ? [{ field: 'time', label: 'At what time', test: 'edit-step-time', ...timeField(ctx) }, { field: 'where', label: 'Where', placeholder: 'The address, or the link to the call', test: 'edit-step-where' }] : []),
       { field: 'text', label: 'About it', long: true, test: 'edit-step-text' },
+      { field: 'notes', label: 'What was said', long: true, test: 'edit-step-notes' },
     ],
+    actions: store.value(store.get(id), 'open') === true ? [{ label: 'Into your calendar', icon: 'calendar', test: 'edit-step-calendar', always: true, run: () => saveCalendar(ctx, [store.get(id)]) }] : [],
     remove() {
       store.tx('Delete step', (t) => t.remove(id))
       ctx.sayUndo('Deleted', 'step')

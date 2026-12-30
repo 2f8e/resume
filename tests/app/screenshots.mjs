@@ -108,6 +108,46 @@ const GALLERY = [
       await calm(page)
     }],
   ]],
+  ['Before the interview, and after it', 'What they may ask and what you say, and what you ask them. Answers and stories are written once and used again.', [
+    ['interview', 'The page of an application before an interview: the rounds, and the questions both ways', WIDE, async (page) => {
+      await page.evaluate(() => window.planfile.store.tx('Questions', (t) => {
+        t.update('h_3', { time: '10:00-10:45', where: 'By video' })
+        t.create('question', { application: 'a_blue', title: 'Tell us about a hard move', text: 'From one large database to one for each region, with six people and no downtime.' })
+        t.create('question', { application: 'a_blue', title: 'What should be better in half a year, because I am here?', ask: true })
+      }))
+      await go('application/a_blue/prepare')(page)
+    }],
+    ['answers', 'Answers to what forms ask, and stories to tell', { ...WIDE, height: 760 }, async (page) => {
+      await page.evaluate(() => window.planfile.store.tx('Answers', (t) => {
+        t.create('answer', { kind: 'form', title: 'Why are you looking for something new?', text: 'I have brought the system where it should be. I would like to build the next one.' })
+        t.create('answer', { kind: 'form', title: 'What pay do you expect?', text: '150,000 to 170,000 a year, depending on the whole offer.' })
+        t.create('answer', { kind: 'story', title: 'Something difficult that you solved', text: 'One large database held up every region. We moved them one by one, and each could go back within a minute.', entry: 'e_harbor' })
+      }))
+      await go('applications/answers')(page)
+    }],
+    ['offers', 'Two offers side by side; the best of each line is marked', WIDE, async (page) => {
+      await page.evaluate(() => window.planfile.store.tx('Offers', (t) => {
+        t.update('a_blue', { state: 'offer', offerPay: 158000, bonus: 10000, daysOff: 25, hours: 40, offerUntil: '2027-01-15' })
+        t.update('a_kite', { state: 'offer', offerPay: 172000, daysOff: 15, hours: 45, equity: '2,000 options', place: 'Salem, Oregon' })
+      }))
+      await go('application/a_blue/job')(page)
+      await page.click(q('offer-compare'))
+      await calm(page)
+    }],
+    ['works', 'How many answered, by resume and by where the job was found', WIDE, async (page) => {
+      await page.evaluate(() => window.planfile.store.tx('Sources', (t) => {
+        const found = ['LinkedIn', 'Sam', 'LinkedIn', 'Company page', 'LinkedIn', 'Sam', 'Company page', 'LinkedIn', 'LinkedIn', 'Company page']
+        const went = ['interview', 'interview', null, null, 'rejected', 'offer', null, 'rejected', null, 'interview']
+        t.update('a_blue', { source: 'Sam' })
+        found.forEach((source, i) => {
+          const application = t.create('application', { company: 'Example ' + (i + 1), source, resume: i % 3 ? 'r_back' : 'r_lead', state: went[i] || 'applied' })
+          t.create('step', { application, kind: 'applied', day: '2026-11-0' + (1 + (i % 8)) })
+          if (went[i]) t.create('step', { application, kind: went[i], day: '2026-11-' + (12 + i) })
+        })
+      }))
+      await go('applications/works')(page)
+    }],
+  ]],
   ['Match and check', 'What a posting names beside what the resume shows; and what somebody who reads many resumes would notice.', [
     ['match', 'Skills that the posting names: on the resume, not on it, and not written down', { ...WIDE, height: 760 }, async (page) => {
       await page.evaluate(() => window.planfile.store.tx('Posting', (t) => t.update('a_blue', { posting: 'Go, PostgreSQL, Kafka, TypeScript, Kubernetes, gRPC and Grafana.' })))

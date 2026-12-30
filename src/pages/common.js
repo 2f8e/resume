@@ -4,6 +4,8 @@ import { button, h } from '../shell/dom.js'
 import { dayPick, monthPick } from '../shell/calendar.js'
 import { dayAt, dayPlus } from '../shell/dates.js'
 import { openMenu } from '../shell/listpage.js'
+import { stretchPick } from '../shell/clockpick.js'
+import { readTime, timeOf, timeWords } from '../parts/around-read.js'
 
 export const count = (n, one, many) => n + ' ' + (n === 1 ? one : many)
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -37,6 +39,23 @@ export const dayField = (ctx, ahead = false) => ({
   show: (day) => day,
   pick: dayPick(ctx, { first: firstWeekday, quick: ahead ? [{ label: 'Tomorrow', days: 1 }, { label: 'In a week', days: 7 }] : [{ label: 'Today', days: 0 }, { label: 'Yesterday', days: -1 }] }),
 })
+
+/** Whether the clock here is read with am and pm. */
+export function halfDay() {
+  try {
+    return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true
+  } catch (err) {
+    return false
+  }
+}
+/** A field for a time, or from when to when. */
+export function timeField(ctx) {
+  const show = (value) => timeWords(value, halfDay())
+  return { placeholder: '10:00-10:45', read: readTime, show, pick: stretchPick(ctx, { read: readTime, show, stretch(value) {
+    const time = timeOf(value)
+    return time && { from: time.from, till: time.till === null ? (time.from + 60) % 1440 : time.till, minutes: time.till === null ? 60 : (time.till - time.from + 1440) % 1440 }
+  }, lengths: [15, 30, 45, 60, 90, 120] }) }
+}
 
 /** One of a few for a field of a record, all in sight, changed at once. `options`: [[id, label]] → { el, paint() } */
 export function choiceField(ctx, { id, field, label, options, test }) {

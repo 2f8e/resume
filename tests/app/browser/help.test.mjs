@@ -157,6 +157,42 @@ const stories = {
     await page.context().close()
   },
 
+  'answers, questions and a word to them, from a model': async () => {
+    const page = await open({}, (body) => ({ content: JSON.stringify(
+      /application forms ask/.test(body.messages[0].content) ? { text: 'I like bread and Kubernetes.', asks: ['Since when?'] }
+        : /prepare somebody/.test(body.messages[0].content) ? { questions: [{ question: 'Why Go?', tip: 'Say what you built.', where: ['1', '99'] }], theirs: ['Who is on call?'] }
+          : { paragraphs: ['Thank you for the talk.', 'I would like to go on.'] }) }))
+    const T = on(page)
+    await connect(page)
+    await page.evaluate(() => window.planfile.store.tx('Answer', (tx) => tx.create('answer', { kind: 'form', title: 'Why us?' }, { id: 'q_1' })))
+    await go(page, 'applications/answers')
+    await page.getByText('Why us?').click()
+    await T('answer-ai').click()
+    await T('ai-answer-go').click()
+    await T('ai-draft').waitFor()
+    t.ok((await T('ai-doubt').textContent()).includes('Kubernetes'), 'what nobody wrote is marked in an answer')
+    await T('ai-take').click()
+    await settled(page)
+    t.eq(await value(page, 'q_1', 'text'), 'I like bread and Kubernetes.', 'an answer is taken over')
+    await go(page, 'application/a_blue/prepare')
+    await T('prepare-ai').click()
+    await T('ai-prepare-go').click()
+    await T('ai-question').waitFor()
+    t.ok((await T('ai-question').innerText()).includes('Rebuilt the position service'), 'a question stands with what answers it')
+    await T('ai-put').first().click()
+    await T('ai-put').last().click()
+    await T('ai-done').click()
+    t.eq(await page.evaluate(() => window.planfile.store.children('a_blue', 'question').map((one) => [one.title, one.ask === true])), [['Why Go?', false], ['Who is on call?', true]], 'each goes down with a press')
+    await T('record-more').click()
+    await T('application-ask').click()
+    await T('note-ai').click()
+    await T('ai-note-go').click()
+    await T('ai-take').click()
+    t.eq(await T('note-text').inputValue(), 'Hi Imani,\n\nThank you for the talk.\n\nI would like to go on.\n\nBest regards,\nRobin Sample', 'the greeting and the name are put in here')
+    t.ok(!/Robin|Imani/.test(JSON.stringify(page.asked)), 'and no model was told them')
+    await page.context().close()
+  },
+
   'an old resume sorted by a model': async () => {
     const page = await open({}, () => ({ content: JSON.stringify({ summary: '', entries: [{ kind: 'job', title: 'Baker', org: 'Corner Bread', place: '', start: '2021', end: 'now', about: '', points: ['Baked bread'] }], skills: [] }) }))
     const T = on(page)

@@ -18,6 +18,8 @@ Your work history in one HTML file that saves into itself, and as many resumes f
 - **See what fits and what does not.** Beside a posting stand your skills that it names: shown, not shown, or not written down. A check finds tenses, gaps, lists of tools and names written wrong, and corrects what is clear.
 - **Let an AI model help, if you like.** With a key of your own for Claude, OpenAI or Gemini, or with a model on your own computer, it words a bullet point better, drafts a cover letter, or compares what they ask for with what you did. You see what goes out before it goes, your name, contacts and private notes never do, and nothing is changed until you take it.
 - **Choose how it looks.** Five templates, eight colours, US Letter or A4, the order of the sections. It can be made to fit one page or two. The preview beside your ticks is what is printed.
+- **Be ready for the interview.** Answers and stories you use again, questions both ways, notes on each round, and the date in your calendar.
+- **Know how it goes.** Which resume and which source bring answers, whom to write to today, and offers side by side.
 - **Save it as a PDF**, print it, save it for Word, or take it as text for a form that wants it typed in. The PDF holds real text that application systems can read, and its links can be pressed.
 
 ## Get it

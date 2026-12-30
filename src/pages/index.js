@@ -7,6 +7,7 @@ import { mountDiagnostics } from '../shell/diagnostics.js'
 import { initials } from '../shell/pieces.js'
 import { FIRST_TABS, HISTORY_TAB, LAST_TABS, workspaceTab } from '../shell/settingspages.js'
 import { mountEntry } from './entry.js'
+import { mountAnswers, newAnswer, openAnswer } from './answers.js'
 import { mountApplication } from './application.js'
 import { mountApplications, waiting } from './applications.js'
 import { newApplication } from './apply-make.js'
@@ -14,10 +15,12 @@ import { openImport } from './import.js'
 import { mountMailOnce } from './mail-once.js'
 import { mountMe } from './me.js'
 import { newContact, newEntry, newResume, newSkill, newSummary, openContact, openSkill, openSummary } from './make.js'
+import { mountPeople, newPerson, openPerson } from './people.js'
 import { mountResume } from './resume.js'
 import { forWhom, mountResumes } from './resumes.js'
 import { mountSkills } from './skills.js'
 import { openWordings } from './wordings.js'
+import { mountWorks } from './works.js'
 import { mountWork } from './work.js'
 
 const of = (ctx, rec, field) => ctx.store.value(rec, field) || ''
@@ -28,7 +31,12 @@ const inEntry = { line: (ctx, rec) => of(ctx, parentOf(ctx, rec), 'title'), path
 export const SCREEN = {
   pages: [
     { id: 'resumes', label: 'Resumes', icon: 'file', words: 'cv curriculum vitae pdf print templates', mount: mountResumes },
-    { id: 'applications', label: 'Applications', icon: 'mail', words: 'companies jobs cover letters postings interviews follow-ups tracking', mount: mountApplications, count: waiting },
+    { id: 'applications', label: 'Applications', icon: 'mail', words: 'companies jobs cover letters postings interviews follow-ups tracking', views: [
+      { id: 'all', label: 'All of them', icon: 'mail', words: 'companies', mount: mountApplications, count: waiting },
+      { id: 'answers', label: 'Answers', icon: 'comment', words: 'forms questions stories star', mount: mountAnswers },
+      { id: 'people', label: 'People', icon: 'users', words: 'recruiters references contacts network', mount: mountPeople },
+      { id: 'works', label: 'What works', icon: 'chart', words: 'statistics replies sources log csv', mount: mountWorks },
+    ] },
     { id: 'history', label: 'Experience', icon: 'folder', words: 'history career', views: [
       { id: 'job', label: 'Jobs', icon: 'folder', words: 'work positions employment', mount: mountWork('job') },
       { id: 'education', label: 'Education', icon: 'star', words: 'school university degree', mount: mountWork('education') },
@@ -52,18 +60,23 @@ export const SCREEN = {
     { id: 'project', label: 'Project', icon: 'board', run: (ctx) => newEntry(ctx, 'project') },
     { id: 'education', label: 'Education', icon: 'star', run: (ctx) => newEntry(ctx, 'education') },
     { id: 'summary', label: 'Summary', icon: 'text', run: (ctx) => newSummary(ctx) },
+    { id: 'answer', label: 'Answer', icon: 'comment', run: (ctx) => newAnswer(ctx) },
+    { id: 'person', label: 'Person', icon: 'users', run: (ctx) => newPerson(ctx) },
     { id: 'import', label: 'From an old resume', icon: 'upload', run: (ctx) => openImport(ctx) },
     { id: 'contact', label: 'A way to reach you', icon: 'mail', run: (ctx) => newContact(ctx) },
   ],
   find: {
     resume: { icon: 'file', fields: ['name', 'note'], line: (ctx, rec) => forWhom(ctx.store, rec) },
     application: { icon: 'mail', fields: ['company', 'role', 'contact', 'reach', 'note', 'posting', 'letter', 'mail'], mark: (ctx, rec) => ({ text: initials(of(ctx, rec, 'company')), colour: 2 }), line: (ctx, rec) => [of(ctx, rec, 'role'), STATES[stateOf(ctx.store, rec)].word].filter(Boolean).join(' \u00b7 ') },
-    step: { icon: 'calendar', fields: ['text'], line: (ctx, rec) => of(ctx, ctx.store.get(ctx.store.value(rec, 'application')), 'company'), path: (ctx, rec) => 'application/' + ctx.store.value(rec, 'application') + '/history' },
+    step: { icon: 'calendar', fields: ['text', 'notes', 'where'], line: (ctx, rec) => of(ctx, ctx.store.get(ctx.store.value(rec, 'application')), 'company'), path: (ctx, rec) => 'application/' + ctx.store.value(rec, 'application') + '/history' },
     entry: { icon: 'folder', fields: ['title', 'org', 'place', 'about', 'note'], mark: (ctx, rec) => ({ text: initials(of(ctx, rec, 'org') || of(ctx, rec, 'title')), colour: 0 }), line: (ctx, rec) => [KIND[ctx.store.value(rec, 'kind')].one, of(ctx, rec, 'org'), whenOf(ctx.store, rec)].filter(Boolean).join(' \u00b7 ') },
     point: { icon: 'text', fields: ['text'], ...inEntry },
     wording: { icon: 'text', fields: ['text'], line: (ctx, rec) => of(ctx, wordedIn(ctx, rec), 'title'), path: (ctx, rec) => 'entry/' + wordedIn(ctx, rec).id, open: (ctx, rec) => openWordings(ctx, ctx.store.value(rec, 'point')) },
     detail: { icon: 'tag', fields: ['label', 'value'], ...inEntry },
     skill: { icon: 'bolt', fields: ['name', 'group'], line: (ctx, rec) => of(ctx, rec, 'group'), path: () => 'history/skills', open: (ctx, rec) => openSkill(ctx, rec.id) },
+    answer: { icon: 'comment', fields: ['title', 'text'], path: () => 'applications/answers', open: (ctx, rec) => openAnswer(ctx, rec.id) },
+    question: { icon: 'comment', fields: ['title', 'text'], line: (ctx, rec) => of(ctx, ctx.store.get(ctx.store.value(rec, 'application')), 'company'), path: (ctx, rec) => 'application/' + ctx.store.value(rec, 'application') + '/prepare' },
+    person: { icon: 'users', fields: ['name', 'org', 'role', 'email', 'note'], line: (ctx, rec) => of(ctx, rec, 'org'), path: () => 'applications/people', open: (ctx, rec) => openPerson(ctx, rec.id) },
     contact: { icon: 'mail', fields: ['value'], line: (ctx, rec) => reachOf(ctx.store.value(rec, 'kind'), of(ctx, rec, 'value')).text, path: () => 'me', open: (ctx, rec) => openContact(ctx, rec.id) },
     summary: { icon: 'text', fields: ['name', 'text'], path: () => 'me', open: (ctx, rec) => openSummary(ctx, rec.id) },
   },

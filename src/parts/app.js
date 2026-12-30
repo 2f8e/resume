@@ -21,19 +21,18 @@ export const APP = Object.freeze({
   {"id":"e_shop","type":"entry","kind":"job","title":"Engineer","org":"Example Shop","start":"2021-03","end":"now"}
   {"id":"p_fast","type":"point","entry":"e_shop","text":"Made the search **four times faster**"}
   {"id":"v_fast","type":"wording","point":"p_fast","text":"Cut search time to a quarter"}
-  {"id":"d_team","type":"detail","entry":"e_shop","label":"Team","value":"6 people"}
   {"id":"d_pay","type":"detail","entry":"e_shop","label":"Salary","value":"60,000","own":true}
   {"id":"b_go","type":"skill","name":"Go","group":"Languages","level":"daily"}
   {"id":"r_acme","type":"resume","name":"Acme","template":"modern","entries":["e_shop"],"points":["p_fast"]}
   The record "ws" has the person's name in "fullName", and "headline", which stands below it.
   {"id":"a_acme","type":"application","company":"Acme","role":"Engineer","state":"applied","resume":"r_acme"}
   {"id":"h_call","type":"step","application":"a_acme","kind":"interview","day":"2027-01-08","open":true}
+  {"id":"u_why","type":"question","application":"a_acme","title":"Why us?","text":"..."}
+  An answer (title, text; kind form or story) is used again; a person (name, email, phone) is a contact.
   The kind of an entry is job, education, project, certificate, award, publication, volunteer or other.
-  start and end are "2021", "2021-03" or "2021-03-14"; end can be "now".
-  An entry names the skills used there: "skills":["b_go"].
+  start and end are "2021", "2021-03" or "2021-03-14"; end can be "now". Its "skills" were used there.
   A resume shows only what its lists name: entries, points, details, skills, contacts, and one summary.
-  A wording is another way to say a point. A resume that names it in "wordings" shows it instead.
-  A detail with "own":true, a note and an application are never on a resume.
+  In "wordings" it names other ways to say a point. A detail with "own":true is never on a resume.
   state: saved, applied, interview, offer, accepted, rejected, withdrawn. A step with "open" is still to come.
   "letter" is the cover letter, "posting" the job posting, "sent" a copy of what went out: do not change that one.
   template: classic, modern, compact, side, dates. accent: ink, navy, blue, teal, green, plum, red, brown.`,

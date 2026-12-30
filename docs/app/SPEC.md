@@ -53,6 +53,16 @@ An `application` is one try at one job (`src/parts/apply.js`): the company, the 
 
 Until 2026.12.1 a resume held `role`, `company`, `link` and `sent` itself. They are still read, and its page offers to make an application of them. Nothing writes them any more.
 
+## Around an application
+
+- **Answers** (`answer`): what forms ask again and again, and stories for an interview, written once and copied. A story can say at which job it happened.
+- **Before an interview** each application has its `question`s, those they may ask with what to say, and those to ask them; and the notes of each round stay with its step (`notes`).
+- **People** (`person`): recruiters, and those who speak for somebody. An application names its people. They stand on no resume; the references are copied as a list when somebody asks for it.
+- **A word to them** after a talk or a silence is written here from what is known, and sent from the person's own mailbox. When they say it was sent, it stands in the history and the reminder is done.
+- **Times** (`time`, `where`) are those of the clock at the place, with no zone: that is how an invitation is read. `calendarOf()` writes them as a calendar file (.ics). A step has the same name in every file, so a calendar changes it and does not have it twice.
+- **An offer** is fields of its application. Several are laid side by side, with what they come to for an hour that is really worked (`offerSums()`), and the best of each line marked. When they want an answer within three days, the application says so.
+- **What works** (`goesOf()`) counts who answered, by resume and by where the job was found. It says that few applications prove little. An answer is a call, an interview, a task, an offer or a no, and never something the person wrote themselves. The log goes out as a table (CSV) in which no cell can run.
+
 ## Match and check
 
 Both are rules, and work without any model.
@@ -63,7 +73,7 @@ Both are rules, and work without any model.
 
 ## AI
 
-An AI model can help at three places: a better wording for a bullet point, a draft of a cover letter, and what a posting asks for beside the history. It is the part `ai` of the skeleton (`docs/PARTS.md`): a key of the person's own at Claude, OpenAI or Gemini, or any server that speaks like OpenAI, also one on their computer.
+An AI model can help with a wording for a bullet point, a draft of a cover letter, an answer or an email, what a posting asks for beside the history, the questions of an interview, and an old resume that the rules sort wrong. It is the part `ai` of the skeleton (`docs/PARTS.md`): a key of the person's own at Claude, OpenAI or Gemini, or any server that speaks like OpenAI, also one on their computer.
 
 - **Everything works without it**, and nothing goes out before a press on a button in a window that says what goes where, and shows all of it on request.
 - **`src/parts/ai-questions.js` is the only way out.** Each question takes what it needs: never a note, an "only for me" detail, the name of the person, a way to reach them, what a job pays, or another application. The company of a past job goes along, because it is part of what they did.
@@ -77,7 +87,7 @@ What was learned from a small model on a computer (gemma4, 2026-12-29): without 
 
 - to an AI model: see above.
 
-- the `note` of an entry and of a resume.
+- the `note` of an entry and of a resume, the answers, the people, and what an offer holds.
 - an application, all of it but its letter, which is given only to `letterContent()`. No resume names a company somebody applied to, and neither do `show` and `export --md`. The company is in the name of the PDF file.
 - a `detail` with `own`. It is left out where the content is put together (`contentOf()`), whatever the lists of a resume say, and it is not offered there.
 
@@ -97,4 +107,4 @@ Dates are a year, a month or a day, as somebody remembers them, typed or chosen 
 
 ## Not in it
 
-A calendar of interviews, a photograph, resumes in several languages from one history. Each would be a decision of its own.
+A photograph, resumes in several languages from one history. Each would be a decision of its own.

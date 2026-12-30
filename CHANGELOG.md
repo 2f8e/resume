@@ -4,6 +4,12 @@
 
 - **A bullet point can have several wordings.** On a resume, press the button beside a bullet point and say it in another way: that wording stands on this resume, and the usual one stays on the others. The check looks at the wording that is shown. With an AI model connected, it can suggest one for the job this resume goes to.
 - **Read in an old resume:** a PDF, a Word file, a pasted text, or the ZIP that LinkedIn sends when you ask for a copy of your data. You see what was found, untick what is wrong, and take over the rest: jobs with their dates and bullet points, schools, skills and how to reach you. It is under “New”. Nothing leaves your computer.
+- **Answers:** what every form asks, and your stories for interviews, written once and copied from then on.
+- **Before an interview:** what they may ask and what you say, what you ask them, your stories, and notes on each round, all on the page of the application.
+- **People:** recruiters, and those who speak for you. Copy your references as a list. Write a thank-you or ask how it stands: the email is begun for you, and kept once you have sent it.
+- **Times and calendar:** an interview has a time and a place, and goes into your calendar as a file.
+- **Offers** have their pay, bonus, days off and more. Two or more stand side by side, with what each pays for an hour you really work.
+- **What works:** how many answered, by resume and by where you found the job. Save all of it as a table for Excel.
 - **Save for Word:** a resume or a cover letter as a .docx, for a recruiter who wants to edit it or a form that takes nothing else. It is under “Word or text”, beside “Save as PDF”.
 
 ## 2026.12.3

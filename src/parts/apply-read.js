@@ -34,6 +34,7 @@ const days = (from, to) => Math.round((Date.parse(to + 'T00:00:00Z') - Date.pars
 export const QUIET = 14 // days without a word, after which somebody may ask
 /**
  * What an application needs from the person today, or null: { what: 'due', step } for something planned that has come, or
+ * { what: 'answer', day } when they wait for one to their offer within the week, or
  * { what: 'quiet', days } when nothing was heard and nothing is planned.
  */
 export function needOf(store, app, today) {
@@ -41,6 +42,8 @@ export function needOf(store, app, today) {
   const { ahead, done } = stepsOf(store, app.id)
   const due = ahead.find((one) => (store.value(one, 'day') || '') <= today)
   if (due) return { what: 'due', step: due }
+  const until = stateOf(store, app) === 'offer' ? store.value(app, 'offerUntil') : null
+  if (until && days(today, until) <= 3) return { what: 'answer', day: until }
   const last = done.map((one) => store.value(one, 'day')).filter(Boolean)[0]
   if (ahead.length || !last || stateOf(store, app) === 'saved') return null
   const quiet = days(last, today)
