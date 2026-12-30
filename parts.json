@@ -8,6 +8,21 @@
     "src/parts/ai.js": "c3597183f30b5dba0ec2c5ac05a0012dd7c17ac5c14f31349aeb80ac26469f6e"
    }
   },
+  "mail": {
+   "from": "skeleton",
+   "version": "2026.12.46",
+   "files": {
+    "src/pages/mail-once.js": "0df3fc8d15132e2d5cb538def5bd5ae775adb95efefa9f256e9200dfdadbdadf",
+    "src/services/brevo.js": "f785dd7dc5b0e807f9722d92c868a854f1548e23b8546aac2844d9e5040e70b9",
+    "src/services/gmail.js": "0e523b0e9fe3d4489d714ad4e0fc2ab4dd218d04d87b1beca1c3e67eea87bd33",
+    "src/services/letters.js": "d01d8c16d04a892ce44c24487c971c854e517e2149bd00c09190dcc0cda67208",
+    "src/services/mail.js": "602fc7b20b0667db2e4525871e85d193411a9131f57e87c34541757df4e63734",
+    "src/services/mailgun.js": "758e642245148765c0a8ebd061a9f2b6718793d9f9c4e3841f874e1173c12111",
+    "src/services/outlook.js": "62ea4e9123b5c9ff6c782ee78b702fa7e54fd94e07755286f85e50f629adff2c",
+    "src/services/signin.js": "005dcd0383fad5f912b6322e67173c7f0b94f28be878956e3896ee15831486d3",
+    "src/services/smtp2go.js": "32a53c61286fecb2f9a14486311f1bdeb9fc0755c6d43d3afa9d0436051ae44d"
+   }
+  },
   "pdf": {
    "from": "skeleton",
    "version": "2026.12.43",

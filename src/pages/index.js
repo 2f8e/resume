@@ -2,6 +2,7 @@
 import { AI_SERVICES } from '../parts/ai.js'
 import { stateOf, STATES } from '../parts/apply-read.js'
 import { KIND, reachOf, whenOf } from '../parts/resume-read.js'
+import { mailServices } from '../services/mail.js'
 import { mountDiagnostics } from '../shell/diagnostics.js'
 import { initials } from '../shell/pieces.js'
 import { FIRST_TABS, HISTORY_TAB, LAST_TABS, workspaceTab } from '../shell/settingspages.js'
@@ -9,6 +10,7 @@ import { mountEntry } from './entry.js'
 import { mountApplication } from './application.js'
 import { mountApplications, waiting } from './applications.js'
 import { newApplication } from './apply-make.js'
+import { mountMailOnce } from './mail-once.js'
 import { mountMe } from './me.js'
 import { newContact, newEntry, newResume, newSkill, newSummary, openContact, openSkill, openSummary } from './make.js'
 import { mountResume } from './resume.js'
@@ -60,7 +62,8 @@ export const SCREEN = {
     contact: { icon: 'mail', fields: ['value'], line: (ctx, rec) => reachOf(ctx.store.value(rec, 'kind'), of(ctx, rec, 'value')).text, path: () => 'me', open: (ctx, rec) => openContact(ctx, rec.id) },
     summary: { icon: 'text', fields: ['name', 'text'], path: () => 'me', open: (ctx, rec) => openSummary(ctx, rec.id) },
   },
-  services: [...AI_SERVICES],
+  services: [...mailServices('So that the app sends your resume itself, with the PDF attached. Without it you open the email in your own mail program, with the PDF in it, and send it there.'), ...AI_SERVICES],
+  features: [mountMailOnce],
   tabs: [...FIRST_TABS, workspaceTab(), HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,
 }

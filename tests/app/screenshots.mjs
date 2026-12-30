@@ -78,8 +78,8 @@ const GALLERY = [
       await calm(page)
     }],
   ]],
-  ['With nothing but an address', 'Somebody told you whom to write to. The app writes the email, opens it in your mail program, and saves the PDF to attach.', [
-    ['by-email', 'An email with a resume: whom it goes to, what it says, and the links that open it', WIDE, async (page) => {
+  ['With nothing but an address', 'Somebody told you whom to write to. The app writes the email and takes the PDF along: for your own mail program, or sent from the app once you connect a mailbox.', [
+    ['by-email', 'An email with a resume: whom it goes to, what it says, what goes with it, and how it can go', WIDE, async (page) => {
       await page.evaluate(() => window.planfile.store.tx('Dana', (t) => t.create('application', { company: 'Corner Bread', role: 'Night shift lead', contact: 'Dana Smith', reach: 'dana@corner-bread.example', source: 'Sam', resume: 'r_back' }, { id: 'a_dana' })))
       await go('application/a_dana')(page)
       await page.click(q('next-mail'))

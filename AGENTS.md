@@ -2,11 +2,12 @@
 
 It is one HTML file that saves into itself, built on the skeleton. Read `docs/PARTS.md` first: it says which files are this app's and which are the skeleton's. What the app is and why: `docs/app/SPEC.md`.
 
-- **Never edit a file of the skeleton here**, nor `src/parts/pdf*.js`, which are its part "pdf" (`parts.json`). `node tools/skeleton.mjs check` names every edit, and the tests fail with one. Put the change into the skeleton, with a test, then run `node tools/skeleton.mjs update --from <folder of the skeleton>`, or `take pdf --from <folder>`.
+- **Never edit a file of the skeleton here**, nor one of its parts "ai", "mail" and "pdf" (`parts.json` names their files). `node tools/skeleton.mjs check` names every edit, and the tests fail with one. Put the change into the skeleton, with a test, then run `node tools/skeleton.mjs update --from <folder of the skeleton>`, or `take pdf --from <folder>`.
 - Build with `node tools/build.mjs`, test with `node tools/test.mjs`. Both are needed before a commit, and `node tools/build.mjs --check`.
 - The rules for pages are in `docs/PARTS.md`, "Rules". Those most easily broken: no HTML strings, one action one labelled `store.tx`, no browser dialogs, nothing wider than 320 px, 40 px to press by touch.
 - A change in behaviour comes with a test in `tests/app/`, seen to fail without the change.
 - Losing somebody's work is the worst thing this app can do. Showing a stranger what was marked "Only for me" is the second worst: everything that leaves the app goes through `contentOf()` (`src/parts/resume-read.js`), `letterContent()` for a cover letter (`src/parts/apply-read.js`), and `outline()` for the command line. None of them may name another company somebody applied to.
+- **An email is sent once, or somebody is asked.** `src/pages/apply-send.js` sends only at a press, writes down what is about to leave before it does, and never takes a missing answer for a yes or a no. What is attached is what “Save the PDF” saves.
 - **To an AI model goes only what `src/parts/ai-questions.js` gives.** A new question is a function there, and `tests/app/unit/ai.test.mjs` looks through it for what must stay. Everything has to work without a model. Try a changed question on a real one: one on your own computer costs nothing.
 - **A posting comes from a stranger's page.** `src/parts/posting.js` only reads text. Nothing of it is ever built as HTML, and its tests hold it to a time that grows with the length of the page and no faster.
 - **A list of words that may grow is `str`, not `oneOf`.** An older app refuses a record with a word that is not in its list.

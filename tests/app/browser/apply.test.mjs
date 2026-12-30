@@ -37,6 +37,14 @@ const download = async (page, act) => {
   const [file] = await Promise.all([page.waitForEvent('download'), act()])
   return { name: file.suggestedFilename(), text: readFileSync(await file.path(), 'latin1') }
 }
+/** The parts of an email in a file: its heads, then { head, body } for each part. */
+const parts = (text) => {
+  const [head, ...rest] = text.split('--' + /boundary="([^"]+)"/.exec(text)[1])
+  return [head, ...rest.slice(0, -1).map((one) => {
+    const cut = one.indexOf('\r\n\r\n')
+    return { head: one.slice(0, cut), body: Buffer.from(one.slice(cut), 'base64').toString('latin1') }
+  })]
+}
 const POSTING = '<html><head><link rel="canonical" href="https://jobs.example.com/7"><script type="application/ld+json">' + JSON.stringify({ '@type': 'JobPosting', title: 'Night baker', hiringOrganization: { name: 'Corner Bread' }, jobLocation: { address: { addressLocality: 'Salem', addressRegion: 'OR' } }, baseSalary: { currency: 'USD', value: { value: 24, unitText: 'HOUR' } }, description: '<h3>What you do</h3><ul><li>Bake <b>400 loaves</b></li></ul><img src=x onerror="window.__bad = 1"><script>window.__bad = 1</' + 'script>' }).replace(/<\//g, '<\\/') + '</' + 'script></head><body><nav>Jobs</nav></body></html>'
 
 const stories = {
@@ -116,13 +124,20 @@ const stories = {
     await T('next-mail').tap()
     await settled(page)
     t.ok((await T('mail-mail').inputValue()).startsWith('Hi Dana,'), 'an email is begun')
+    t.eq([await T('mail-go').isVisible(), await T('mail-connect').isVisible(), await T('mail-manual').isVisible(), await T('mail-brings').textContent()], [false, true, false, 'With it goes \u201cRobin Sample, resume.pdf\u201d, 1 page.'], 'it says what goes with it, and how it can go')
     const link = () => T('mail-links').locator('a').first().getAttribute('href')
     await T('mail-mail').fill('Hi Dana,\n\nSam gave me your address.')
     await settled(page)
     t.eq([(await link()).startsWith('mailto:dana@corner-bread.example?subject=Resume%20of%20Robin%20Sample&body=Hi%20Dana'), (await link()).includes('Sam%20gave%20me'), await T('mail-links').locator('a').count()], [true, true, 3], 'and opens as it was written')
-    t.ok((await T('mail-hint').textContent()).includes('cannot attach a file'), 'it says what a page cannot do')
+    const eml = await download(page, () => T('mail-draft').tap())
+    const [head, text, brought] = parts(eml.text)
+    t.eq([eml.name, head.startsWith('X-Unsent: 1\r\n'), head.includes('To: "Dana Smith" <dana@corner-bread.example>'), /^From:/m.test(head), text.body], ['Robin Sample, email, Corner Bread.eml', true, true, false, 'Hi Dana,\r\n\r\nSam gave me your address.'], 'the email is saved as a file for the mail program')
+    t.ok((await T('mail-opened').textContent()).startsWith('Open the file that was just saved'), 'and it says what to do with it')
+    await T('mail-hand').tap()
+    t.ok((await T('mail-hint').textContent()).includes('A link cannot bring the PDF along'), 'by hand the PDF has to be attached')
     const file = await download(page, () => T('mail-pdf').tap())
     t.eq([file.name, file.text.slice(0, 5)], ['Robin Sample, resume.pdf', '%PDF-'], 'so the resume is saved, to be attached')
+    t.ok(brought.head.includes('Robin Sample, resume.pdf') && brought.body === file.text, 'the PDF in the email is the same, byte for byte')
     t.ok(await page.evaluate(() => Array.from(document.querySelectorAll('.pf-sheet')).every((el) => el.scrollWidth <= el.clientWidth + 1)), 'all of it fits a small phone')
     await T('mail-sent').tap()
     t.ok((await T('applied-form').innerText()).includes('A copy of the email and the resume is kept'), 'then it is said to be sent')
@@ -133,6 +148,77 @@ const stories = {
     await page.evaluate(() => { window.planfile.store.undo(); window.planfile.store.undo() })
     await settled(page)
     t.eq(await value(page, id, 'mail'), null, 'writing the email was one step of undo')
+    await page.context().close()
+  },
+
+  'sent by the app itself': async () => {
+    const page = await open({ width: 320, height: 700, touch: true })
+    const T = on(page)
+    let answer = { data: { succeeded: 1, email_id: 'x1' } }
+    const asked = []
+    await page.route('https://api.smtp2go.com/**', async (route) => {
+      const request = route.request()
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers })
+      if (request.url().endsWith('permissions')) return route.fulfill({ status: 200, headers, body: JSON.stringify({ data: ['/email/send'] }) })
+      asked.push(request.postDataJSON())
+      return answer ? route.fulfill({ status: answer.status || 200, headers, body: JSON.stringify(answer) }) : route.abort()
+    })
+    await page.evaluate(() => window.planfile.store.tx('Dana', (tx) => tx.create('application', { company: 'Corner Bread', contact: 'Dana Smith', reach: 'dana@corner-bread.example', resume: 'r_back' }, { id: 'a_dana' })))
+    await go(page, 'application/a_dana')
+    await T('next-mail').tap()
+    await T('mail-connect').tap()
+    await settled(page)
+    t.ok((await page.locator('.pf-app').innerText()).includes('sends your resume itself'), 'the way to connect a mailbox')
+    for (let i = 0; i < 4 && (await page.locator('.pf-sheet').count()); i += 1) {
+      await page.keyboard.press('Escape')
+      await settled(page)
+    }
+    await page.evaluate(() => window.__ctx.services.connect('smtp2go', { key: 'api-0123456789abcdef', from: 'robin@example.com' }))
+    await go(page, 'application/a_dana')
+    await T('next-mail').tap()
+    t.eq([await T('mail-go').isVisible(), await T('mail-connect').isVisible(), (await T('mail-from').textContent()).startsWith('Sends from robin@example.com, through SMTP2GO.')], [true, false, true], 'it says from where it goes')
+    await T('mail-go').tap()
+    t.ok(/dana@corner-bread.example in \d/.test(await T('mail-wait').textContent()), 'a few seconds to think again')
+    await T('mail-stop').tap()
+    t.eq([await T('mail-go').isVisible(), asked.length], [true, 0], 'stopped, so nothing leaves')
+    await T('mail-go').tap()
+    await T('mail-subject').fill('Night baker')
+    await T('mail-failed').waitFor()
+    t.eq([(await T('mail-failed').textContent()).startsWith('It was changed meanwhile'), asked.length], [true, 0], 'what is changed meanwhile does not go out half written')
+    t.ok(await page.evaluate(() => Array.from(document.querySelectorAll('.pf-sheet')).every((el) => el.scrollWidth <= el.clientWidth + 1)), 'all of it fits a small phone')
+
+    answer = { status: 400, data: { error: 'The sender is not verified' } }
+    await T('mail-go').tap()
+    await T('mail-failed').waitFor({ timeout: 9000 })
+    t.eq([await T('mail-failed').textContent(), await value(page, 'a_dana', 'tried'), await value(page, 'a_dana', 'state')], ['The sender is not verified. It was not sent.', null, null], 'a refusal is said as it is')
+
+    answer = null
+    await T('mail-go').tap()
+    await T('mail-doubt').waitFor({ timeout: 9000 })
+    t.eq([asked.length, await T('mail-go').isVisible(), await T('mail-draft').isVisible(), (await value(page, 'a_dana', 'tried')).mail.to], [2, false, false, 'dana@corner-bread.example'], 'without an answer nobody knows, and it cannot be sent again by mistake')
+    await page.keyboard.press('Escape')
+    await settled(page)
+    t.ok((await T('record-next').textContent()).startsWith('Nobody knows whether your email'), 'the application says so, too')
+    await T('next-doubt').tap()
+    await T('mail-lost').tap()
+    t.eq([await T('mail-go').isVisible(), await value(page, 'a_dana', 'tried')], [true, null], 'who looked and found nothing can send it')
+
+    answer = { data: { succeeded: 1, email_id: 'x1' } }
+    const file = await download(page, async () => {
+      await T('mail-hand').tap()
+      await T('mail-pdf').tap()
+    })
+    await T('mail-go').tap()
+    await T('mail-go').waitFor({ state: 'detached', timeout: 9000 })
+    await settled(page)
+    const last = asked.at(-1)
+    t.eq([asked.length, last.to, last.subject, last.attachments[0].filename, Buffer.from(last.attachments[0].fileblob, 'base64').toString('latin1') === file.text], [3, ['"Dana Smith" <dana@corner-bread.example>'], 'Night baker', 'Robin Sample, resume.pdf', true], 'it is sent once, with the same PDF')
+    t.eq([await T('record-state').textContent(), (await value(page, 'a_dana', 'sent')).mail.subject, await value(page, 'a_dana', 'tried'), (await T('record-next').textContent()).startsWith('Next: follow up, Jan 5')], ['Applied', 'Night baker', null, true], 'the application knows it, keeps what they have, and reminds')
+    await page.evaluate(() => window.planfile.store.canUndo && window.planfile.store.undo())
+    await settled(page)
+    t.eq(await T('record-state').textContent(), 'Applied', 'Undo does not unsend it')
+    t.eq(await page.evaluate(() => JSON.stringify(window.planfile.store.data()).includes('api-0123')), false, 'the key is not in the file')
     await page.context().close()
   },
 

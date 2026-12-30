@@ -1,8 +1,8 @@
 // The email a resume goes out with, when all somebody has is an address (docs/app/SPEC.md, "By email"). Pure.
 //
-// The app writes it and the person sends it, from their own mailbox: a page may open the mail program with everything filled in, but
-// it may not attach a file, and says so.
-import { letterContent, letterText, hasLetter } from './apply-read.js'
+// It goes out in one of three ways: from the app, through a mail service the person connected; as a file with the resume in it, which
+// their own mail program opens; or by hand, over a link that fills in everything but the attachment, which no link can hold.
+import { hasLetter, letterContent, letterText, papersNow } from './apply-read.js'
 import { personOf, reachOf } from './resume-read.js'
 
 const ADDRESS = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/
@@ -39,6 +39,14 @@ export function mailOf(store, app, day) {
     subject: value(store, app, 'subject') || (role ? role + ': ' + (name || 'my resume') : name ? 'Resume of ' + name : 'My resume'),
     text: value(store, app, 'mail') || (hasLetter(store, app) ? letterText(letterContent(store, app, day)).trim() : plain.replace('\n\nmy resume', '\n\nMy resume')),
   }
+}
+
+/** The same email as the mail services and mail programs take it (src/services/letters.js), with the files in it. */
+export function letterOf(store, app, day, files) {
+  const { to, subject, text } = mailOf(store, app, day)
+  const { resume } = papersNow(store, app, day)
+  const mine = resume && resume.contacts.find((one) => one.kind === 'email')
+  return { fromName: personOf(store).name, replyTo: mine ? mine.text : '', toName: value(store, app, 'contact').split(',')[0].trim(), to, cc: [], subject, text, files }
 }
 
 const said = (text) => encodeURIComponent(text).replace(/[()']/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())

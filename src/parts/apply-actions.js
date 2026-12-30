@@ -32,16 +32,18 @@ export function setState(store, id, state, day) {
 }
 /**
  * It went out on `day`: the resume and the letter are kept as they are now, because both go on changing, and with `mail` the email too. `followUp`: after how many
- * days to ask, or 0.
+ * days to ask, or 0. `papers`: what they were when it left, when that was not now. `final`: the app sent it itself, and no undo brings it back.
  */
-export function markApplied(store, id, { day, followUp = 0, mail = null }) {
-  const { resume, letter } = papersNow(store, store.get(id), day)
+export function markApplied(store, id, { day, followUp = 0, mail = null, papers = null, final = false }) {
+  const { resume, letter } = papers || papersNow(store, store.get(id), day)
   store.tx('Applied', (t) => {
-    t.update(id, { ...(['saved', 'applied'].includes(stateOf(store, store.get(id))) ? { state: 'applied' } : {}), sent: resume || letter || mail ? { day, resume, letter, ...(mail ? { mail } : {}) } : null })
+    t.update(id, { ...(['saved', 'applied'].includes(stateOf(store, store.get(id))) ? { state: 'applied' } : {}), sent: resume || letter || mail ? { day, resume, letter, ...(mail ? { mail } : {}) } : null, ...(store.value(store.get(id), 'tried') ? { tried: null } : {}) })
     t.create('step', { application: id, kind: 'applied', day })
     if (followUp > 0) t.create('step', { application: id, kind: 'followup', day: after(day, followUp), open: true })
-  })
+  }, final ? { final: true } : {})
 }
+/** The email is about to leave: `tried` is { at, day, mail, resume, letter }. Or, with null, it is known that it did not. */
+export const markTried = (store, id, tried) => store.tx(tried ? 'Send email' : 'Not sent', (t) => t.update(id, { tried }), { final: true })
 
 /** The first line of a letter, to whom one talks there. */
 export const beginLetter = (store, id) => store.tx('Begin letter', (t) => t.update(id, { letter: 'Dear ' + (store.value(store.get(id), 'contact') || 'Hiring Manager').split(',')[0].trim() + ',\n\n' }))

@@ -1,16 +1,13 @@
 // The windows for applications: a new one, the posting, what was sent, and the steps of its history.
 import { addApplication, addStep, letterLike, markApplied } from '../parts/apply-actions.js'
 import { dayApplied, hasLetter, isClosed, needOf, papersNow, PLANNED, resumeFor, stateOf, STATES, STEPS, stepsOf, stepWord, titleOfApplication } from '../parts/apply-read.js'
-import { addressIn, companyIn, mailLinks, mailOf } from '../parts/apply-mail.js'
+import { addressIn, companyIn } from '../parts/apply-mail.js'
 import { readPosting } from '../parts/posting.js'
-import { fileName } from '../parts/resume-read.js'
-import { button, fill, h } from '../shell/dom.js'
+import { h } from '../shell/dom.js'
 import { filePick, readFileText } from '../shell/filesheets.js'
 import { openFields, openForm } from '../shell/forms.js'
-import { renderMarkdown } from '../shell/markdown.js'
-import { initials, recordField } from '../shell/pieces.js'
+import { initials } from '../shell/pieces.js'
 import { choiceField, count, dayField, dayWords, todayOf } from './common.js'
-import { copyText, pagesOf, savePages } from './resume-out.js'
 
 /** What an application needs today, as a mark. It is short, because it stands beside the name on a phone; its page says more. */
 export function needMark(ctx, app) {
@@ -147,45 +144,10 @@ export function openApplied(ctx, id, mail = null) {
       { id: 'day', label: 'When', kind: 'smart', value: todayOf(ctx), required: 'Say on which day.', ...dayField(ctx) },
       { id: 'followUp', label: 'Remind you to ask how it stands', kind: 'choice', value: '7', options: [{ id: '7', label: 'After a week' }, { id: '14', label: 'After two weeks' }, { id: '0', label: 'No' }] },
     ],
-    run: ({ day, followUp }) => void markApplied(store, id, { day, followUp: Number(followUp), mail }),
-  })
-}
-
-/**
- * The email to the address somebody has: written here, sent from their own mailbox. The page opens the mail program with it, and says
- * what it cannot do, which is to attach the PDF.
- */
-export function openMail(ctx, id) {
-  const { store } = ctx
-  const now = () => mailOf(store, store.get(id), todayOf(ctx))
-  // what nobody wrote yet stands there as it would go out, and becomes the person's with the first letter they change
-  const field = (name, part, label, more) => recordField(ctx, { id: () => id, field: name, label, test: 'mail-' + name, value: () => now()[part], save: (text) => store.tx('Change email', (t) => t.update(id, { [name]: text }), { coalesce: name + ':' + id }), ...more })
-  const fields = [recordField(ctx, { id: () => id, field: 'reach', label: 'To', test: 'mail-reach', keep: true }), field('subject', 'subject', 'Subject'), field('mail', 'text', 'The email', { long: true })]
-  const links = h('div', { class: 'pf-md rs-links', test: 'mail-links' })
-  const hint = h('p', { class: 'rs-dim', test: 'mail-hint' })
-  const paperless = h('p', { class: 'rs-dim', test: 'mail-paperless' }, 'There is no resume with this application yet. Choose one under \u201cThe job\u201d first.')
-  const pdf = button('Save the PDF', { class: 'pf-btn', test: 'mail-pdf', icon: 'download', onclick: () => ctx.act('Save the PDF', () => {
-    const { resume } = papersNow(store, store.get(id), todayOf(ctx))
-    savePages(ctx, pagesOf(resume), 'resume', fileName(store))
-  }) })
-  const copy = button('Copy the email', { class: 'pf-btn', test: 'mail-copy', icon: 'copy', onclick: () => copyText(ctx, now().text + '\n', 'Email') })
-  const step = (n, title, ...kids) => h('section', { class: 'rs-mail-step' }, h('h3', null, n + '. ' + title), kids)
-  let drawn = ''
-  const steps = { el: h('div', { class: 'pf-stack' }, step(1, 'Save your resume', pdf, paperless), step(2, 'Open the email, and attach the PDF', links, copy, hint)), paint() {
-    const mail = now()
-    const one = mailLinks(mail)
-    pdf.hidden = !papersNow(store, store.get(id), todayOf(ctx)).resume
-    paperless.hidden = !pdf.hidden
-    const key = JSON.stringify(one)
-    if (key === drawn) return
-    drawn = key
-    const good = !!addressIn(mail.to)
-    fill(links, good ? renderMarkdown('[In your mail program](' + one.app + ') \u00b7 [In Gmail](' + one.gmail + ') \u00b7 [In Outlook.com](' + one.outlook + ')') : 'Write their address above first.')
-    hint.textContent = (one.whole ? '' : 'The text is too long for a link: copy it, and paste it there. ') + 'A page cannot attach a file for you. The PDF is among your downloads.'
-  } }
-  openFields(ctx, id, {
-    test: 'mail', title: 'Send it by email', size: 'wide', fields: [...fields, steps],
-    actions: [{ label: 'I sent it\u2026', icon: 'check', test: 'mail-sent', run: () => openApplied(ctx, id, now()) }],
+    run({ day, followUp }) {
+      markApplied(store, id, { day, followUp: Number(followUp), mail })
+      ctx.hooks.mail.settle(id) // and with that it is known what became of an email the app had tried to send
+    },
   })
 }
 

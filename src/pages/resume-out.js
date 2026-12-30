@@ -20,13 +20,15 @@ export function pagesOf(content) {
 /** The pages as elements, one below the other. */
 const drawSheets = (sheet) => sheet.pages.map((page, i) => drawSheet(sheet, page.ops, 'Page ' + (i + 1) + ' of ' + sheet.pages.length))
 
-/** Pages as a PDF among the downloads. One with letters the PDF's own fonts lack goes in as a picture with its words behind it. */
-export function savePages(ctx, sheet, what, name) {
+/** Pages as a PDF. One with letters the PDF's own fonts lack goes in as a picture with its words behind it. */
+function pdfText(ctx, sheet, what) {
   const pictures = sheet.pages.map((page) => (page.foreign ? pictureSheet(sheet, page.ops) : null))
   const person = personOf(ctx.store).name
-  const text = pdfOf(sheet, { title: [person, what].filter(Boolean).join(', '), author: person, at: new Date(ctx.now()).toISOString(), words: true }, pictures)
-  ctx.planfile.file.downloadText(name + '.pdf', text, 'application/pdf')
+  return pdfOf(sheet, { title: [person, what].filter(Boolean).join(', '), author: person, at: new Date(ctx.now()).toISOString(), words: true }, pictures)
 }
+export const savePages = (ctx, sheet, what, name) => void ctx.planfile.file.downloadText(name + '.pdf', pdfText(ctx, sheet, what), 'application/pdf')
+/** The same as something an email brings along: { name, type, base64 } */
+export const pdfFile = (ctx, sheet, what, name) => ({ name: name + '.pdf', type: 'application/pdf', base64: btoa(pdfText(ctx, sheet, what)) })
 export const savePdf = (ctx, id) => savePages(ctx, pagesOf(contentOf(ctx.store, ctx.store.get(id))), 'resume', fileName(ctx.store))
 /** The text on the clipboard, for a form that wants it typed in; where the browser does not allow that, as a file. */
 export async function copyText(ctx, text, name) {

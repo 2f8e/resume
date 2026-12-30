@@ -100,8 +100,14 @@ function kept(raw) {
   }
 }
 /** What went out, as it was on that day: { day, resume, letter, mail }, or null. Nothing that is changed since changes it. */
-export function sentOf(store, app) {
-  const raw = store.value(app, 'sent')
+export const sentOf = (store, app) => copyOf(store.value(app, 'sent'))
+/** The email that the app began to send, while nobody knows what became of it: { at } and what went with it, or null. */
+export function triedOf(store, app) {
+  const raw = store.value(app, 'tried')
+  const copy = copyOf(raw)
+  return copy && copy.mail ? { at: Number.isFinite(raw.at) ? raw.at : 0, ...copy } : null
+}
+function copyOf(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const [resume, letter] = [kept(raw.resume), kept(raw.letter)]
   const mail = raw.mail && typeof raw.mail === 'object' && str(raw.mail.to) ? { mail: { to: str(raw.mail.to), subject: str(raw.mail.subject), text: str(raw.mail.text) } } : {}

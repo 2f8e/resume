@@ -36,9 +36,9 @@ Whom you wrote to, how each stands, and which ones need you today.
 
 ## With nothing but an address
 
-Somebody told you whom to write to. The app writes the email, opens it in your mail program, and saves the PDF to attach.
+Somebody told you whom to write to. The app writes the email and takes the PDF along: for your own mail program, or sent from the app once you connect a mailbox.
 
-<img src="by-email.webp" width="860" alt="An email with a resume: whom it goes to, what it says, and the links that open it">
+<img src="by-email.webp" width="860" alt="An email with a resume: whom it goes to, what it says, what goes with it, and how it can go">
 
 ## Match and check
 

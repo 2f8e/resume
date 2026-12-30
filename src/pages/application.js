@@ -14,7 +14,8 @@ import { recordPage } from '../shell/recordpage.js'
 import { askButton } from './ai-ask.js'
 import { helpLetter, helpMatch } from './ai-help.js'
 import { applicationMenu } from './applications.js'
-import { chooseLetter, keepPosting, lettersBeside, newStep, openApplied, openMail, openStep } from './apply-make.js'
+import { chooseLetter, keepPosting, lettersBeside, newStep, openApplied, openStep } from './apply-make.js'
+import { mailDoubt, openMail } from './apply-send.js'
 import { count, dayWords, todayOf } from './common.js'
 import { newResume, newSkill } from './make.js'
 import { pagesOf, printer, savePages, sheetView, textButton } from './resume-out.js'
@@ -265,6 +266,8 @@ export function mountApplication(ctx, at) {
     const today = todayOf(ctx)
     const state = stateOf(store, one)
     const need = needOf(store, one, today)
+    const doubt = mailDoubt(ctx, one)
+    if (doubt) return { text: 'Nobody knows whether your email to ' + doubt.to + ' was sent.', tone: 'warn', actions: [{ label: 'Settle it\u2026', test: 'next-doubt', icon: 'mail', run: () => openMail(ctx, at.id) }] }
     if (need && need.what === 'due') {
       const { step } = need
       return { text: stepWord(store, step) + ', ' + dayWords(store.value(step, 'day'), today) + (store.value(step, 'text') ? ': ' + store.value(step, 'text').split('\n')[0] : '') + '.', tone: 'warn', actions: [{ label: 'Done', test: 'next-done', icon: 'check', run: () => ctx.act('Done', () => {

@@ -4,9 +4,10 @@ import { createClock } from '../../../src/core/clock.js'
 import { emptyData } from '../../../src/core/format.js'
 import { createStore } from '../../../src/core/store.js'
 import { SCHEMA } from '../../../src/core/version.js'
-import { addApplication, addStep, applicationFrom, beginLetter, finishStep, letterLike, markApplied, saysForWhom, setState } from '../../../src/parts/apply-actions.js'
-import { applicationsWith, dayApplied, letterContent, letterText, needOf, papersNow, sentOf, stateOf, stepsOf } from '../../../src/parts/apply-read.js'
-import { addressIn, companyIn, mailLinks, mailOf } from '../../../src/parts/apply-mail.js'
+import { addApplication, addStep, applicationFrom, beginLetter, finishStep, letterLike, markApplied, saysForWhom, setState, markTried } from '../../../src/parts/apply-actions.js'
+import { applicationsWith, dayApplied, letterContent, letterText, needOf, papersNow, sentOf, stateOf, stepsOf, triedOf } from '../../../src/parts/apply-read.js'
+import { draftOf } from '../../../src/services/letters.js'
+import { addressIn, companyIn, letterOf, mailLinks, mailOf } from '../../../src/parts/apply-mail.js'
 import { pdfOf } from '../../../src/parts/pdf.js'
 import { addResume } from '../../../src/parts/resume-actions.js'
 import { layOut } from '../../../src/parts/resume-layout.js'
@@ -124,6 +125,28 @@ const app = (store, id) => store.get(id)
   t.eq([links.whole, links.app.startsWith('mailto:dana@acme.example?'), open(links.app), open(links.gmail).body, open(links.outlook).subject, /[\s"()<>]/.test(links.app + links.gmail + links.outlook)], [true, true, { subject: 'Hello?', body: 'My own & "words"\r\n(100%)' }, 'My own & "words"\n(100%)', 'Hello?', false], 'every link opens it as it was written')
   const long = mailLinks({ ...mail(), text: 'word '.repeat(900) })
   t.eq([long.whole, 'body' in open(long.app), long.app.length < 2048], [false, false, true], 'a text that is too long for a link is left out of it, and that is said')
+  const file = { name: 'x.pdf', type: 'application/pdf', base64: 'JVBERg==' }
+  set(store, id, { resume: store.list('resume')[0].id, contact: 'Dana Smith, recruiter' })
+  const letter = letterOf(store, store.get(id), TODAY, [file])
+  t.eq([letter.fromName, letter.replyTo, letter.toName, letter.to, letter.subject, letter.files, letter.cc], ['Robin Sample', 'robin@example.com', 'Dana Smith', 'dana@acme.example', 'Hello?', [file], []], 'the same email with the resume in it: answers go to the address that stands on the resume')
+  const draft = draftOf(letter)
+  t.ok(draft.startsWith('X-Unsent: 1\r\n') && draft.includes('To: "Dana Smith" <dana@acme.example>') && draft.includes('filename="x.pdf"') && draft.includes('\r\nJVBERg==\r\n'), 'as a file for a mail program')
+
+  // the app sends it: what is tried is written down, and what became of it settles that
+  const { resume: paper } = papersNow(store, store.get(id), TODAY)
+  t.eq(triedOf(store, store.get(id)), null, 'nothing is being sent')
+  markTried(store, id, { at: 5, day: TODAY, mail: mail(), resume: paper, letter: null })
+  store.undo()
+  const tried = triedOf(store, store.get(id))
+  t.eq([tried.at, tried.mail.to, tried.resume.name], [5, 'dana@acme.example', 'Robin Sample'], 'a try is no step of undo, and says what left')
+  store.tx('Later', (tx) => tx.update('ws', { name: 'Robin Other' }))
+  markApplied(store, id, { day: tried.day, followUp: 7, mail: tried.mail, papers: tried, final: true })
+  store.undo()
+  t.eq([stateOf(store, store.get(id)), triedOf(store, store.get(id)), sentOf(store, store.get(id)).resume.name, store.children(id, 'step').length], ['applied', null, 'Robin Sample', 2], 'what was sent is kept as it was when it left, and Undo does not unsend it')
+  markTried(store, id, { at: 6, mail: 5 })
+  t.eq(triedOf(store, store.get(id)), null, 'a try somebody changed by hand does no harm')
+  markTried(store, id, null)
+  store.tx('Back', (tx) => tx.update('ws', { name: 'Robin Sample' }))
   markApplied(store, id, { day: TODAY, mail: mail() })
   set(store, id, { mail: 'Something else', reach: 'x@y.example' })
   t.eq(sentOf(store, store.get(id)).mail, { to: 'dana@acme.example', subject: 'Hello?', text: 'My own & "words"\n(100%)' }, 'the email is kept with what was sent')

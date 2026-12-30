@@ -1,6 +1,6 @@
 # Resume
 
-Your work history in one HTML file that saves into itself, and as many resumes from it as you need. It works offline, and needs no server and no account. An AI model is the one thing that needs either, and it is up to you.
+Your work history in one HTML file that saves into itself, and as many resumes from it as you need. It works offline, and needs no server and no account. Two things need either, and both are up to you: an AI model, and sending email from the app itself.
 
 ![A resume: what stands on it is ticked at the left, and its page is at the right](docs/app/screenshots/resume.webp)
 
@@ -11,7 +11,7 @@ Your work history in one HTML file that saves into itself, and as many resumes f
 - **Write everything down once.** Jobs, education, projects, certificates and more, each with its bullet points and any details worth keeping: the team, the tools, the budget. What is only for you, such as a salary, can be marked so. It can never stand on a resume, and neither can your notes.
 - **Know where you used a skill.** Link your skills to your jobs, or let the app find them in what you wrote. It adds up the years, and a resume can show below each job what you used there.
 - **Make a resume for each job you apply for.** Tick what belongs on it, down to the single bullet point, detail and skill. Give it its own headline and summary, and begin a new one like an old one. Correct a job once, and it is correct on all of them.
-- **Apply with nothing but an address.** When somebody gave you an email, that is all it asks for. It writes the email and opens it in your mail program, and keeps what you sent.
+- **Apply with nothing but an address.** When somebody gave you an email, that is all it asks for. It writes the email with the PDF attached, for your own mail program or sent straight from the app, and keeps what you sent.
 - **Follow every application.** The company, the posting as it stood on its page, the cover letter, the resume you sent, and each step until they decide. What you sent is kept as it was, also when you change your resume later. You are told when a day has come, or when nobody has answered for two weeks.
 - **See what fits and what does not.** Beside a posting stand your skills that it names: shown, not shown, or not written down. A check finds tenses, gaps, lists of tools and names written wrong, and corrects what is clear.
 - **Let an AI model help, if you like.** With a key of your own for Claude, OpenAI or Gemini, or with a model on your own computer, it words a bullet point better, drafts a cover letter, or compares what they ask for with what you did. You see what goes out before it goes, your name, contacts and private notes never do, and nothing is changed until you take it.
