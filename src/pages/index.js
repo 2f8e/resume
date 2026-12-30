@@ -10,6 +10,7 @@ import { mountEntry } from './entry.js'
 import { mountApplication } from './application.js'
 import { mountApplications, waiting } from './applications.js'
 import { newApplication } from './apply-make.js'
+import { openImport } from './import.js'
 import { mountMailOnce } from './mail-once.js'
 import { mountMe } from './me.js'
 import { newContact, newEntry, newResume, newSkill, newSummary, openContact, openSkill, openSummary } from './make.js'
@@ -51,6 +52,7 @@ export const SCREEN = {
     { id: 'project', label: 'Project', icon: 'board', run: (ctx) => newEntry(ctx, 'project') },
     { id: 'education', label: 'Education', icon: 'star', run: (ctx) => newEntry(ctx, 'education') },
     { id: 'summary', label: 'Summary', icon: 'text', run: (ctx) => newSummary(ctx) },
+    { id: 'import', label: 'From an old resume', icon: 'upload', run: (ctx) => openImport(ctx) },
     { id: 'contact', label: 'A way to reach you', icon: 'mail', run: (ctx) => newContact(ctx) },
   ],
   find: {

@@ -1,6 +1,6 @@
 // Where an AI model helps in this app: a bullet point, a cover letter, a posting. What goes out is in src/parts/ai-questions.js; the
 // window is the skeleton's (ai-ask.js). Everything that comes back is offered, and nothing is taken over but by a press.
-import { askLetter, askMatch, askPoint, givenIn } from '../parts/ai-questions.js'
+import { askLetter, askMatch, askPoint, askSort, givenIn } from '../parts/ai-questions.js'
 import { sentences, strangers } from '../parts/ai.js'
 import { resumeFor } from '../parts/apply-read.js'
 import { addWording } from '../parts/resume-actions.js'
@@ -106,5 +106,24 @@ export function helpMatch(ctx, id) {
         h('div', { class: 'pf-form-foot' }, button('Ask again', { class: 'pf-btn', test: 'ai-again', icon: 'repeat', onclick: () => again() })),
       ]
     },
+  })
+}
+
+/** The text of an old resume, sorted by a model where the rules got it wrong. `take(value)`: what came back. */
+export function helpSort(ctx, got, take) {
+  let asked = null
+  openAsk(ctx, {
+    test: 'ai-sort', title: 'Sort it with a model',
+    intro: 'The rules of this app read most resumes, but not all. A model can sort the text once more. It is to copy your words and not to change them.',
+    sends: 'the text of this resume, without your name and the lines with your address, email or phone',
+    question: () => (asked = askSort(got)),
+    show: (value, { close }) => [
+      h('p', { class: 'pf-fs-text' }, 'It found ' + value.entries.length + ' entries and ' + value.skills.reduce((sum, one) => sum + one.names.length, 0) + ' skills. You look through them next.'),
+      doubt(value.entries.flatMap((one) => [one.title, one.org, one.about, ...one.points]).join('. '), givenIn(asked)),
+      h('div', { class: 'pf-form-foot' }, button('Look through them', { class: 'pf-btn pf-primary', test: 'ai-take', icon: 'check', onclick: () => {
+        close()
+        take(value)
+      } })),
+    ],
   })
 }

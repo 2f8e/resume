@@ -374,6 +374,40 @@ const stories = {
     await page.context().close()
   },
 
+  'an old resume is read in, on a small phone': async () => {
+    // one that a browser printed: its dots are drawn, and are no letters
+    const printer = await open()
+    await printer.setContent('<style>body{font:14px Georgia}div{display:flex;justify-content:space-between}</style><h1>Kim Example</h1><p>kim@example.com | 555-010-0199 | Boise, ID</p><h2>Work Experience</h2><div><b>Shift Manager</b><span>06/2019 - Present</span></div><i>Corner Bread Inc.</i><ul><li>Led 12 bakers &amp; office staff</li><li>Cut waste by a third with a new plan for flour, sugar and everything else that is thrown away at the end of a long day in a bakery that never closes</li></ul><div><b>Baker</b><span>2016 - 05/2019</span></div><i>Old Mill</i><ul><li>Baked 400 loaves a day</li></ul><h2>Skills</h2><p>Baking, Planning, Excel</p>')
+    const old = await printer.pdf()
+    await printer.context().close()
+
+    const page = await open({ text: b.html, width: 320, height: 700, touch: true })
+    const T = on(page)
+    const fits = () => page.evaluate(() => Array.from(document.querySelectorAll('.pf-sheet')).every((el) => el.scrollWidth <= el.clientWidth + 1))
+    await T('start-import').tap()
+    await T('import-file').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71, 0, 0]) })
+    await T('import-failed').waitFor()
+    t.ok((await T('import-failed').textContent()).startsWith('This cannot be read: it is no text'), 'what cannot be read is said')
+    t.ok(await fits(), 'the window fits')
+    await T('import-file').setInputFiles({ name: 'old.pdf', mimeType: 'application/pdf', buffer: old })
+    await T('import-found').waitFor()
+    t.eq(await T('import-entry').count(), 2, 'both jobs are found')
+    const found = await T('import-found').innerText()
+    t.ok(found.includes('Shift Manager') && found.includes('Corner Bread Inc. \u00b7 Jun 2019 \u2013 Present') && found.includes('Baking, Planning, Excel'), 'with the company and the dates', found)
+    t.eq(await page.evaluate(() => window.planfile.store.list('entry').length), 0, 'nothing is kept yet')
+    await T('import-look').first().tap()
+    t.ok((await T('import-found').innerText()).includes('in a bakery that never closes'), 'all of it can be read before')
+    t.ok(await fits(), 'and fits')
+    await T('import-entry').nth(1).tap()
+    await T('import-go').tap()
+    await settled(page)
+    t.eq(await page.evaluate(() => { const { store } = window.planfile; return [location.hash, store.value(store.get('ws'), 'fullName'), store.list('entry').map((one) => one.org), store.list('point').length, store.list('skill').length, store.list('contact').length] }), ['#/history/job', 'Kim Example', ['Corner Bread Inc.'], 2, 3, 3], 'what was ticked is in the file')
+    await page.locator('.pf-toast').getByRole('button', { name: 'Undo' }).tap()
+    await settled(page)
+    t.eq(await page.evaluate(() => window.planfile.store.list('entry').length + window.planfile.store.list('skill').length), 0, 'and one press takes it back')
+    await page.context().close()
+  },
+
   'a bullet point said in another way, on a small phone': async () => {
     const page = await named({ width: 320, height: 700, touch: true })
     const T = on(page)

@@ -4,6 +4,7 @@ import { contentOf, isBare, personOf } from '../parts/resume-read.js'
 import { LOOKS } from '../parts/resume-layout.js'
 import { listPage } from '../shell/listpage.js'
 import { newEntry, newResume } from './make.js'
+import { openImport } from './import.js'
 import { savePdf } from './resume-out.js'
 
 /** The companies a resume went to, or is to go to. */
@@ -60,7 +61,7 @@ export function mountResumes(ctx) {
       const named = !!personOf(store).name
       const job = { label: 'Add your latest job', icon: 'plus', test: 'start-job', run: () => newEntry(ctx) }
       const me = { label: named ? 'About you' : 'Your name and how to reach you', icon: 'user', test: 'start-me', run: () => ctx.go('me') }
-      return { title: 'Write it down once', text: 'Your jobs, with everything about them. Then make as many resumes from it as you like, each with only what matters for that job. All of it stays in this file.', actions: named ? [job, me] : [me, job] }
+      return { title: 'Write it down once', text: 'Your jobs, with everything about them. Then make as many resumes from it as you like, each with only what matters for that job. All of it stays in this file.', actions: [...(named ? [job, me] : [me, job]), { label: 'Read in an old resume', icon: 'upload', test: 'start-import', run: () => openImport(ctx) }] }
     },
   })
 }

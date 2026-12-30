@@ -25,6 +25,16 @@ An entry names the skills used there (`skills`). All else is worked out from tha
 
 The app looks for the names of skills in what somebody wrote about a job and offers to link them. It never links by itself. Names that are words of the language as well (Go, Rust, LESS) count only when they are written alike, and private notes and details are not read for it.
 
+## Reading in
+
+Nobody types their history in twice. An old resume is read in from a PDF, a Word file or a pasted text, and the profile from the ZIP that LinkedIn hands out (`src/parts/read-*.js`, `import.js`).
+
+- **It is a draft, and somebody looks through it first.** What was found is shown with a tick beside each part, what is in the file already is not ticked, and what found no place is shown as it is. Taking it over is one step of undo.
+- **Rules sort it** (`readResume()`): the usual names of sections, dates as people write them, what stands before and behind a date, and which words are roles and which are companies. The order of company and title is judged for a whole section and not line by line. No rule reads every resume right, and the window says so.
+- **A PDF holds letters with places** and no lines or words. `readPdf()` puts them together, reads two columns one after the other, and leaves out what stands at the foot of each page. It says when a file is locked or a scan. It runs nothing of a file, and stops at a size.
+- **From LinkedIn** it takes what a resume needs and nothing else: not the messages, not the address, not the birthday.
+- An AI model can sort the text again. It is given the text without the name and without the lines that say how to reach the person.
+
 ## Applications
 
 An `application` is one try at one job (`src/parts/apply.js`): the company, the role, who to talk to, the posting, the cover letter, the resume that goes with it, how it stands, and its `step`s: what happened, and what is still to come (`open`).
@@ -87,4 +97,4 @@ Dates are a year, a month or a day, as somebody remembers them, typed or chosen 
 
 ## Not in it
 
-A calendar of interviews, reading in an old resume, a photograph, resumes in several languages from one history. Each would be a decision of its own.
+A calendar of interviews, a photograph, resumes in several languages from one history. Each would be a decision of its own.

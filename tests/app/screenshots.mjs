@@ -47,6 +47,8 @@ const PAGE = '<html><head><link rel="canonical" href="https://jobs.example.com/t
   description: '<h2>Senior backend engineer</h2><p>Tidewell carries nine thousand people a day over the bay, and tells them <b>when the next boat leaves</b>.</p><ul><li>Own the service that knows where every boat is</li><li>Go, PostgreSQL</li></ul>',
 }).replace(/<\//g, '<\\/') + '</' + 'script></head><body></body></html>'
 
+/** An old resume of the made-up person, as somebody pastes it. */
+const OLD = 'Robin Sample\nrobin@example.com | (555) 010-0142 | Portland, Oregon\n\nExperience\n\nSenior software engineer | Mar 2021 - Present\nQuayside Tracking, Remote\n- Rebuilt the position service in Go\n- Led a team of six through the move to one database for each region\n\nSoftware engineer | Jun 2017 - Feb 2021\nMill & Lantern | Portland, Oregon\n- Made the search four times faster\n\nEducation\nB.Sc. Computer Science, Northfir State University, 2010 - 2014\n\nSkills\nLanguages: Go, Python, SQL, Kotlin\nTools: PostgreSQL, Kafka, Terraform, Nomad'
 const WIDE = { width: 1440, height: 900 }
 const PHONE = { width: 390, height: 720, phone: true }
 // [title, what is said about it, pictures: [file name, what is in it, window, what to do first]]
@@ -74,6 +76,18 @@ const GALLERY = [
     ['dates', 'The calendar for when a job began: a month, only a year, or a day', { ...WIDE, height: 760 }, async (page) => {
       await go('entry/e_mill')(page)
       await page.click(q('entry-start-pick'))
+    }],
+  ]],
+  ['Begin with the resume you have', 'A PDF, a Word file, a text, or the copy of your data that LinkedIn sends. You look through it before anything is kept.', [
+    ['import', 'What was found in an old resume, each part with a tick', WIDE, async (page) => {
+      await go('resumes')(page)
+      await page.evaluate(() => window.planfile.store.tx('Fresh', (t) => ['e_harbor', 'e_mill', 'e_tide', 'e_school', 'e_tern', 'e_cert'].forEach((id) => t.remove(id))))
+      await page.keyboard.press('n')
+      await page.getByText('From an old resume').first().click()
+      await page.fill(q('import-text'), OLD)
+      await page.click(q('import-read'))
+      await page.click(q('import-look') + ' >> nth=0')
+      await calm(page)
     }],
   ]],
   ['Applications', 'Whom you wrote to, how each stands, and which ones need you today.', [

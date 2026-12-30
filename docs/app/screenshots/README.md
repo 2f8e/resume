@@ -32,6 +32,12 @@ Written down once, for all resumes. A detail such as a salary can be only for yo
 
 <img src="dates.webp" width="860" alt="The calendar for when a job began: a month, only a year, or a day">
 
+## Begin with the resume you have
+
+A PDF, a Word file, a text, or the copy of your data that LinkedIn sends. You look through it before anything is kept.
+
+<img src="import.webp" width="860" alt="What was found in an old resume, each part with a tick">
+
 ## Applications
 
 Whom you wrote to, how each stands, and which ones need you today.

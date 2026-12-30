@@ -157,6 +157,27 @@ const stories = {
     await page.context().close()
   },
 
+  'an old resume sorted by a model': async () => {
+    const page = await open({}, () => ({ content: JSON.stringify({ summary: '', entries: [{ kind: 'job', title: 'Baker', org: 'Corner Bread', place: '', start: '2021', end: 'now', about: '', points: ['Baked bread'] }], skills: [] }) }))
+    const T = on(page)
+    await connect(page)
+    await page.evaluate(() => window.__ctx.go('resumes'))
+    await page.keyboard.press('n')
+    await page.getByRole('menuitem', { name: 'From an old resume' }).or(page.getByRole('button', { name: 'From an old resume' })).first().click()
+    await T('import-text').fill('Kim Example\nkim@example.com\nI worked for Corner Bread as a baker since 2021. Baked bread.')
+    await T('import-read').click()
+    await T('import-ai').click()
+    await T('ai-sort-go').click()
+    await T('ai-take').click()
+    t.ok(!JSON.stringify(page.asked).includes('Kim') && !JSON.stringify(page.asked).includes('kim@'), 'the name and the address stay here')
+    t.ok((await T('import-found').innerText()).includes('Corner Bread'), 'what came back is looked through like the rest')
+    t.eq(await page.evaluate(() => window.planfile.store.list('entry').some((one) => one.org === 'Corner Bread')), false, 'and nothing is kept by itself')
+    await T('import-go').click()
+    await settled(page)
+    t.eq(await page.evaluate(() => window.planfile.store.list('entry').some((one) => one.org === 'Corner Bread')), true, 'until somebody takes it over')
+    await page.context().close()
+  },
+
   'what a model makes up, and when it fails': async () => {
     let turn = 0
     const page = await open({}, () => [

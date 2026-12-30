@@ -14,6 +14,11 @@
 .rs-line::before { content: ''; flex: none; width: 5px; height: 5px; margin: 16px 4px 0 2px; border-radius: 50%; background: var(--pf-muted); }
 .rs-line-words { flex: 1; min-width: 0; }
 .rs-line-words > .rs-link { display: block; margin: 0 0 6px 10px; }
+.rs-import-head { margin: 0 0 6px; font: 620 14px/20px var(--pf-font); }
+.rs-import .rs-under { padding-bottom: 10px; }
+.rs-import .rs-under p, .rs-import .rs-under ul { margin: 0 0 4px; padding-left: 0; font: 400 13px/20px var(--pf-font); overflow-wrap: anywhere; white-space: pre-line; }
+.rs-import .rs-under ul { padding-left: 18px; }
+.rs-import-foot { flex-wrap: wrap; }
 .rs-wordings { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .rs-wording { display: flex; align-items: flex-start; gap: 6px; }
 .rs-wording[data-on="true"] { box-shadow: inset 3px 0 0 var(--pf-accent); }
