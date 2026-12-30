@@ -142,6 +142,18 @@ const stories = {
     t.eq(await value(page, 'p_mill1', 'text'), 'Made the search four times faster by moving it to its own index.', 'until somebody takes it')
     await page.evaluate(() => window.planfile.store.undo())
     t.ok((await value(page, 'p_mill1', 'text')).endsWith('an index of its own'), 'which is one step of undo')
+    // for one resume: the posting of the application it goes with is what the wording is for
+    await go(page, 'resume/r_back/content')
+    await T('pick-wording', 'p_mill1').tap()
+    t.ok((await T('wording-ai').textContent()).includes('for Bluelamp Data'), 'on a resume it says for whom')
+    t.ok(await T('wording-ai').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth), 'and has room for that')
+    await T('wording-ai').tap()
+    await T('ai-point-go').tap()
+    await T('ai-wording').waitFor()
+    t.ok(page.asked.at(-1).messages[1].content.includes('<posting>'), 'the posting goes along')
+    await T('ai-keep').first().tap()
+    await settled(page)
+    t.eq([(await value(page, 'p_mill1', 'text')).endsWith('an index of its own'), (await value(page, 'r_back', 'wordings')).length], [true, 1], 'taken for that resume, the usual wording stays')
     await page.context().close()
   },
 

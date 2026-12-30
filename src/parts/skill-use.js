@@ -1,6 +1,6 @@
 // Which skills were used where: an entry names them (`skills`), and everything else is worked out from that. Pure.
 import { put } from './resume-actions.js'
-import { detailsOf, entriesOf, isOn, pointsOf, skillsBelow } from './resume-read.js'
+import { detailsOf, entriesOf, isOn, pointsOf, skillsBelow, wordingsOf } from './resume-read.js'
 import { namesSkill, once, sameSkill } from './skill-names.js'
 
 /** The skills that were used at an entry, in the order of the skills. What was deleted since is left out. */
@@ -32,7 +32,7 @@ export function monthsAt(store, entries, today) {
 /** The skills that somebody mentions at an entry and has not linked. What is only for the person is not looked at. */
 export function mentionedAt(store, entry) {
   const mine = skillsAt(store, entry).map((rec) => store.value(rec, 'name'))
-  const text = [store.value(entry, 'title'), store.value(entry, 'about'), ...pointsOf(store, entry.id).map((one) => store.value(one, 'text')), ...detailsOf(store, entry.id).map((one) => store.value(one, 'value'))].filter(Boolean).join('\n').replace(/\*\*|__/g, '')
+  const text = [store.value(entry, 'title'), store.value(entry, 'about'), ...pointsOf(store, entry.id).flatMap((one) => [one, ...wordingsOf(store, one.id)]).map((one) => store.value(one, 'text')), ...detailsOf(store, entry.id).map((one) => store.value(one, 'value'))].filter(Boolean).join('\n').replace(/\*\*|__/g, '')
   const found = store.list('skill').filter((rec) => !mine.some((name) => sameSkill(name, store.value(rec, 'name'))) && namesSkill(text, store.value(rec, 'name')))
   return once(found, (rec) => store.value(rec, 'name'))
 }

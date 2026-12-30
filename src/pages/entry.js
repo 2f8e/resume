@@ -2,7 +2,7 @@
 // resume says it.
 import { add, addPoints, show } from '../parts/resume-actions.js'
 import { isBackwards } from '../parts/resume-dates.js'
-import { detailsOf, isOn, KIND, pointsOf, titleOfEntry, whenOf } from '../parts/resume-read.js'
+import { detailsOf, isOn, KIND, pointsOf, titleOfEntry, whenOf, wordingsOf } from '../parts/resume-read.js'
 import { linkMentioned, linkSkill, mentionedAt, namesOf, skillsAt, useSkills } from '../parts/skill-use.js'
 import { once, sameSkill } from '../parts/skill-names.js'
 import { button, h, icon } from '../shell/dom.js'
@@ -14,6 +14,7 @@ import { createRows, keepPlace } from '../shell/rows.js'
 import { count, datesOf, rowMenu, tick, whenField } from './common.js'
 import { helpPoint } from './ai-help.js'
 import { KIND_OPTIONS, newResume } from './make.js'
+import { openWordings } from './wordings.js'
 import { copyEntry, homeOf, placeOf, removeEntry, resumesWith } from './work.js'
 
 // What is worth writing down about a job; the last ones are nobody else's business
@@ -81,13 +82,17 @@ export function mountEntry(ctx, at) {
     const list = h('ul', { class: 'rs-lines', test: 'points' })
     const pointRow = (rec) => {
       const text = recordField(ctx, { id: () => rec.id, field: 'text', label: 'Bullet point', quiet: true, long: true, oneLine: true, keep: true, test: 'point-text' })
-      const menu = rowMenu(ctx, { test: 'point-menu', label: 'More about this bullet point', rec: () => rec, siblings: () => pointsOf(store, at.id), more: () => [{ label: 'Better wording\u2026', icon: 'bolt', test: 'point-better', run: () => helpPoint(ctx, rec.id) }], remove: () => ctx.act('Delete bullet point', () => {
+      const menu = rowMenu(ctx, { test: 'point-menu', label: 'More about this bullet point', rec: () => rec, siblings: () => pointsOf(store, at.id), more: () => [{ label: 'Other wordings\u2026', icon: 'text', test: 'point-other', run: () => openWordings(ctx, rec.id) }, { label: 'Better wording\u2026', icon: 'bolt', test: 'point-better', run: () => helpPoint(ctx, rec.id) }], remove: () => ctx.act('Delete bullet point', () => {
         store.tx('Delete bullet point', (t) => t.remove(rec.id))
         ctx.sayUndo('Bullet point deleted', 'point')
       }) })
-      const el = h('li', { class: 'rs-line pf-quiet-field', test: 'point', id: rec.id }, text.el, menu)
+      const words = h('button', { type: 'button', class: 'rs-link', test: 'point-wordings', onclick: () => openWordings(ctx, rec.id) })
+      const el = h('li', { class: 'rs-line pf-quiet-field', test: 'point', id: rec.id }, h('div', { class: 'rs-line-words' }, text.el, words), menu)
       return { el, paint() {
         text.paint()
+        const n = wordingsOf(store, rec.id).length
+        words.hidden = n === 0
+        words.textContent = count(n, 'other wording', 'other wordings')
         menu.hidden = ctx.frozen()
       } }
     }

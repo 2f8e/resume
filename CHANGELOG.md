@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.4
+
+- **A bullet point can have several wordings.** On a resume, press the button beside a bullet point and say it in another way: that wording stands on this resume, and the usual one stays on the others. The check looks at the wording that is shown. With an AI model connected, it can suggest one for the job this resume goes to.
+
 ## 2026.12.3
 
 - **A skill is one thing, whatever group it stands in.** One that was written down twice, such as PHP under two groups, or Go and GoLang, is linked, counted and printed once. The page of the skills says so, and makes one of them in one press.

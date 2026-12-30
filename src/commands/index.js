@@ -8,7 +8,7 @@ import { add, addPoints } from '../parts/resume-actions.js'
 import { isBackwards, readWhen } from '../parts/resume-dates.js'
 import { layOut } from '../parts/resume-layout.js'
 import { pdfOf } from '../parts/pdf.js'
-import { contentOf, detailsOf, entriesOf, fileName, groupsOf, isOn, KIND, personOf, pointsOf, reachOf, skillWords, textOf, titleOfEntry, webOf, whenOf } from '../parts/resume-read.js'
+import { contentOf, detailsOf, entriesOf, fileName, groupsOf, isOn, KIND, personOf, pointsOf, reachOf, skillWords, textOf, titleOfEntry, webOf, wordingsOf, whenOf } from '../parts/resume-read.js'
 import { readPosting } from '../parts/posting.js'
 import { namesOf, skillsAt, useSkills } from '../parts/skill-use.js'
 import { KINDS } from '../parts/resume.js'
@@ -211,7 +211,7 @@ export function outline(store) {
       const facts = [whenOf(store, rec), store.value(rec, 'place'), web && web.text].filter(Boolean).map(oneLine)
       if (facts.length) lines.push(facts.join(' | '))
       if (store.value(rec, 'about')) lines.push(oneLine(store.value(rec, 'about')))
-      for (const one of pointsOf(store, rec.id)) lines.push('- ' + oneLine(store.value(one, 'text')))
+      for (const one of pointsOf(store, rec.id)) lines.push('- ' + oneLine(store.value(one, 'text')), ...wordingsOf(store, one.id).map((other) => '  - or: ' + oneLine(store.value(other, 'text'))))
       for (const one of detailsOf(store, rec.id)) lines.push('- ' + oneLine(store.value(one, 'label')) + ': ' + oneLine(store.value(one, 'value') || ''))
       if (skillsAt(store, rec).length) lines.push('- Skills: ' + namesOf(store, skillsAt(store, rec)).map(oneLine).join(', '))
     }

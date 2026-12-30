@@ -54,6 +54,14 @@ const GALLERY = [
   ['A resume', 'Tick what belongs on it, down to the single bullet point, detail and skill. The page beside it is what is printed and saved as a PDF.', [
     ['resume', 'A resume: what stands on it is ticked at the left, and its page is at the right', WIDE, go('resume/r_back')],
   ]],
+  ['The same in other words', 'A bullet point can have several wordings. Each resume shows the one that fits.', [
+    ['wordings', 'Two wordings of one bullet point; the second stands on this resume', { ...WIDE, height: 760 }, async (page) => {
+      await page.evaluate(() => window.planfile.store.tx('Choose', (t) => t.update('r_back', { wordings: ['v_harbor2'] })))
+      await go('resume/r_back')(page)
+      await page.click(q('pick-wording') + '[data-id="p_harbor2"]')
+      await calm(page)
+    }],
+  ]],
   ['How it looks', 'Five templates, eight colours, US Letter or A4, one page or two, and the order of the sections. Here in the dark theme.', [
     ['look', 'The five templates, each with this resume in it, and the colours', { ...WIDE, height: 1040, dark: true }, go('resume/r_back/look')],
   ]],

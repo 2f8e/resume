@@ -5,10 +5,10 @@ import { emptyData } from '../../../src/core/format.js'
 import { createStore } from '../../../src/core/store.js'
 import { SCHEMA } from '../../../src/core/version.js'
 import { readFileSync } from 'node:fs'
-import { add, addPoints, addResume, addSkills, moveSection, pin, show, showAll } from '../../../src/parts/resume-actions.js'
+import { add, addPoints, addResume, addSkills, addWording, chooseWording, moveSection, pin, show, showAll } from '../../../src/parts/resume-actions.js'
 import { isBackwards, newestFirst, readWhen, showWhen, stretchWords } from '../../../src/parts/resume-dates.js'
 import { COLOURS, layOut, LOOKS } from '../../../src/parts/resume-layout.js'
-import { contentOf, entriesOf, fileName, groupsOf, orderOf, reachOf, textOf, webOf } from '../../../src/parts/resume-read.js'
+import { contentOf, entriesOf, fileName, groupsOf, orderOf, reachOf, textOf, textOn, webOf, wordingsOf } from '../../../src/parts/resume-read.js'
 import { ACCENTS, TEMPLATES } from '../../../src/parts/resume.js'
 import { linkMentioned, linkSkill, makeOne, mentionedAt, monthsAt, namesOf, placesOf, showBelow, skillsAt, tickUsed, twinsOf, useSkills } from '../../../src/parts/skill-use.js'
 import { pdfOf } from '../../../src/parts/pdf.js'
@@ -47,6 +47,33 @@ t.eq([{ start: '2020-01', end: '2021-03-14' }, { start: '2020-01', end: '2021-03
 t.eq(webOf('https://www.example.com/'), { text: 'example.com', link: 'https://www.example.com/' }, 'an address without what nobody reads')
 t.eq([webOf('javascript:alert(1)'), webOf('just words'), webOf('data:text/html,x')], [null, null, null], 'what is no address of the web is none')
 t.eq([reachOf('linkedin', 'robin-s').text, reachOf('github', '@robin').link, reachOf('email', 'a@example.com').link, reachOf('phone', '+1 (555) 010-0142').link, reachOf('place', 'Portland').link], ['linkedin.com/in/robin-s', 'https://github.com/robin', 'mailto:a@example.com', 'tel:+15550100142', null], 'ways to reach somebody')
+
+// ---- several wordings of a bullet point ----
+{
+  const store = sample()
+  const said = (id) => contentOf(store, store.get(id)).sections.find((one) => one.id === 'job').entries[0].points[0]
+  const usual = store.get('p_harbor1').text
+  const one = addWording(store, 'p_harbor1', ' Rewrote the\nposition service ', 'r_back')
+  t.eq([said('r_back'), store.get('p_harbor1').text === usual], ['Rewrote the position service', true], 'a wording stands on the resume it was made for')
+  set(store, 'r_lead', { points: ['p_harbor1'] })
+  t.eq(said('r_lead'), usual, 'and on no other')
+  const two = addWording(store, 'p_harbor1', 'Made it fast')
+  t.eq([said('r_back'), wordingsOf(store, 'p_harbor1').length], ['Rewrote the position service', 2], 'one that is only written down changes no resume')
+  addWording(store, 'p_harbor2', 'Led six people', 'r_back')
+  chooseWording(store, 'r_back', 'p_harbor1', two)
+  t.eq([said('r_back'), store.value(store.get('r_back'), 'wordings').length, textOn(store, store.get('r_back'), store.get('p_harbor2'))], ['Made it fast', 2, 'Led six people'], 'another one takes its place, and those of other points stay')
+  const like = addResume(store, { from: 'r_back', name: 'Like it' })
+  t.eq(said(like), 'Made it fast', 'a resume made like another one says it alike')
+  store.tx('Delete', (tx) => tx.remove(two))
+  t.eq(said('r_back'), usual, 'when it is deleted, the usual one is back')
+  chooseWording(store, 'r_back', 'p_harbor1', one)
+  chooseWording(store, 'r_back', 'p_harbor1', null)
+  t.eq([said('r_back'), store.value(store.get('r_back'), 'wordings').length], [usual, 1], 'or when it is chosen again')
+  store.tx('Delete entry', (tx) => tx.remove('e_harbor'))
+  t.eq(store.list('wording').length, 0, 'they go with their job')
+  store.undo()
+  t.eq(store.list('wording').length, 3, 'and come back with it')
+}
 
 // ---- what stands on a resume ----
 {

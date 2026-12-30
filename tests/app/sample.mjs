@@ -17,6 +17,7 @@ export const SAMPLE = [
   make('skill', 'b_es', { name: 'Spanish', group: 'Spoken', level: 'fluent' }),
   make('entry', 'e_harbor', { kind: 'job', title: 'Senior software engineer', org: 'Quayside Tracking', place: 'Remote', start: '2021-03', end: 'now', link: 'https://quayside.example.com', about: 'Tracks forty thousand containers a day for ports on three coasts.', note: 'Dana hired me. Story for interviews: the night of the leap second.', skills: ['b_go', 'b_pg', 'b_kafka', 'b_tf'] }),
   ...points('e_harbor', 'Rebuilt the position service in Go and cut its answer time from 900 to **110 milliseconds**', 'Led a team of six through the move from one large database to one for each region, without a minute of downtime', 'Wrote the on-call handbook that three other teams now use', 'Brought the monthly cloud bill down by 38 percent'),
+  make('wording', 'v_harbor2', { point: 'p_harbor2', text: 'Took six engineers through a year of moving a live system to several regions, and kept all of them' }),
   make('detail', 'd_h1', { entry: 'e_harbor', label: 'Team', value: '6 people' }),
   make('detail', 'd_h2', { entry: 'e_harbor', label: 'Tools', value: 'Go, PostgreSQL, Kafka, Terraform' }),
   make('detail', 'd_h3', { entry: 'e_harbor', label: 'Salary', value: '142,000 a year', own: true }),

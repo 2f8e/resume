@@ -38,14 +38,14 @@ function told(store, entry, { ids = null, points = pointsOf(store, entry.id) } =
   return lines.join('\n')
 }
 
-/** Better wordings of one bullet point. */
-export function askPoint(store, point, { wish = '', posting = '' } = {}) {
+/** Better wordings of one bullet point. `text`: how it is said now, when that is not the usual wording. */
+export function askPoint(store, point, { wish = '', posting = '', text = store.value(point, 'text') } = {}) {
   const entry = store.get(store.value(point, 'entry'))
   const over = store.value(entry, 'end') && store.value(entry, 'end') !== 'now'
   const others = pointsOf(store, entry.id).filter((one) => one.id !== point.id)
   return {
     system: `You help somebody word one bullet point of their resume.\n${HONEST}\nBegin with a verb${over ? ' in the past tense, because this job is over' : ' in the tense the bullet point has now: what was finished stays finished, although the job goes on'}. One sentence, at most 30 words, and no name of a company. Give up to three wordings that differ in what they stress. In "asks" put at most two short questions about what they did, and none when it is clear enough.${posting ? '\n' + STRANGER : ''}`,
-    prompt: 'The bullet point:\n' + plain(store.value(point, 'text')) + '\n\nIt belongs to:\n' + told(store, entry, { points: others }) + (posting ? '\n\nIt is for this job. Stress what they look for, where the facts allow it.\n' + fence(posting) : '') + wished(wish),
+    prompt: 'The bullet point:\n' + plain(text) + (text === store.value(point, 'text') ? '' : '\n\nThe person also says it like this:\n' + plain(store.value(point, 'text'))) + '\n\nIt belongs to:\n' + told(store, entry, { points: others }) + (posting ? '\n\nIt is for this job. Stress what they look for, where the facts allow it.\n' + fence(posting) : '') + wished(wish),
     schema: shape({ wordings: list(str), asks: list(str) }),
   }
 }

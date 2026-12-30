@@ -18,7 +18,7 @@ Decided 2026-12-29: all twelve below, and an AI connector they can use. Collecte
 | ~~1~~ done | Match with the posting | skills and words of the posting: shown, had but not shown, not had | what they ask for in their own words, and where the history answers it |
 | ~~2~~ done | Writing check | tense, no result, repeated beginnings, lists of tools, gaps, length | a better wording from the same facts, with questions where a number is missing |
 | ~~3~~ done | Pin a job, and several roles at one company | both | |
-| 4 | Several wordings of a bullet point | keep and choose | propose one for this job |
+| ~~4~~ done | Several wordings of a bullet point | keep and choose | propose one for this job |
 | 5 | Word (.docx) | both | |
 | 6 | Read an old resume: PDF, Word, text, LinkedIn's export | text and LinkedIn | sort free text into entries |
 | 7 | Answers to what forms ask | keep, find, copy | draft from the history |

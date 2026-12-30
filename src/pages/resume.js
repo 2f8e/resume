@@ -5,7 +5,7 @@ import { applicationsWith } from '../parts/apply-read.js'
 import { layOut, LOOKS } from '../parts/resume-layout.js'
 import { checkOf, fixAll, setAside } from '../parts/check.js'
 import { moveSection, pin, show, showAll } from '../parts/resume-actions.js'
-import { contentOf, detailsOf, entriesOf, fileName, groupsOf, inOrder, isBare, isOn, KIND, orderOf, personOf, pointsOf, reachOf, sectionName, skillsBelow, textOf, whenOf } from '../parts/resume-read.js'
+import { contentOf, detailsOf, entriesOf, fileName, groupsOf, inOrder, isBare, isOn, KIND, orderOf, personOf, pointsOf, reachOf, sectionName, skillsBelow, textOf, textOn, whenOf, wordingOn, wordingsOf } from '../parts/resume-read.js'
 import { ACCENTS, KINDS, TEMPLATES } from '../parts/resume.js'
 import { showBelow, skillsAt, tickUsed } from '../parts/skill-use.js'
 import { button, fill, h, icon } from '../shell/dom.js'
@@ -22,6 +22,7 @@ import { choiceField, count, tick, todayOf } from './common.js'
 import { newEntry, newSkill, newSummary } from './make.js'
 import { pagesOf, printer, savePdf, sheetView, textButton } from './resume-out.js'
 import { forWhom, resumeMenu } from './resumes.js'
+import { openWordings, postingFor } from './wordings.js'
 
 export function mountResume(ctx, at) {
   const { store } = ctx
@@ -74,7 +75,16 @@ export function mountResume(ctx, at) {
       return { el: h('li', { class: 'rs-tick-row' }, box.el), paint: () => box.paint() }
     }
     const plain = (text) => String(text || '').replace(/\*\*|__/g, '')
-    const pointRow = under('point', (one) => plain(store.value(one, 'text')))
+    const pointRow = ({ id: one }) => {
+      const box = tick(ctx, { test: 'pick-point', id: one, read: () => ({ on: isOn(store, rec(), store.get(one)), label: plain(textOn(store, rec(), store.get(one))), line: wordingOn(store, rec(), store.get(one)) ? 'Worded for this resume' : '' }), set: (on) => put(one, on) })
+      const other = button('', { class: 'pf-icon-btn', test: 'pick-wording', id: one, icon: 'text', label: 'Say it in another way', onclick: () => openWordings(ctx, one, { resume: at.id }) })
+      return { el: h('li', { class: 'rs-tick-row' }, box.el, other), paint() {
+        box.paint()
+        const n = wordingsOf(store, one).length
+        other.hidden = ctx.frozen() || !isOn(store, rec(), store.get(one))
+        other.title = n ? 'Choose among ' + (n + 1) + ' wordings' : 'Say it in another way on this resume'
+      } }
+    }
     const detailRow = under('detail', (one) => store.value(one, 'label') + (store.value(one, 'value') ? ': ' + plain(store.value(one, 'value')) : ''))
 
     /** An entry, and below it, while it is on the resume, each of its points and details. */
@@ -302,7 +312,7 @@ export function mountResume(ctx, at) {
       const point = one.point && store.get(one.point)
       const entry = one.entry && store.get(one.entry)
       return h('li', { class: 'rs-finding', test: 'finding', 'data-kind': one.kind, id: one.key },
-        h('div', { class: 'rs-finding-words' }, h('p', null, one.say), (point || entry) && h('p', { class: 'rs-quote' }, (entry ? store.value(entry, 'org') || store.value(entry, 'title') : '') + (point ? ': \u201c' + store.value(point, 'text').replace(/\*\*|__/g, '') + '\u201d' : ''))),
+        h('div', { class: 'rs-finding-words' }, h('p', null, one.say), (point || entry) && h('p', { class: 'rs-quote' }, (entry ? store.value(entry, 'org') || store.value(entry, 'title') : '') + (point ? ': \u201c' + textOn(store, rec(), point).replace(/\*\*|__/g, '') + '\u201d' : ''))),
         !ctx.frozen() && h('div', { class: 'rs-finding-do' },
           (one.fix || one.all) && button('Correct it', { class: 'pf-btn', test: 'finding-fix', icon: 'check', onclick: () => ctx.act('Correct bullet point', () => {
             fixAll(store, [one])
@@ -312,7 +322,7 @@ export function mountResume(ctx, at) {
             show(store, at.id, store.get(one.point), false)
             ctx.sayUndo('Off this resume. It stays with the job', 'check')
           }) }),
-          point && !one.fix && !one.off && askButton('Better wording\u2026', 'finding-ai', () => helpPoint(ctx, one.point)),
+          point && !one.fix && !one.off && askButton('Better wording\u2026', 'finding-ai', () => helpPoint(ctx, one.point, { resume: at.id, ...postingFor(ctx, at.id) })),
           entry && button('Go there', { class: 'pf-btn pf-quiet', test: 'finding-go', onclick: () => ctx.go('entry/' + one.entry) }),
           button('Fine as it is', { class: 'pf-btn pf-quiet', test: 'finding-fine', onclick: () => ctx.act('Fine as it is', () => {
             setAside(store, at.id, one.key)

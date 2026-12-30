@@ -10,6 +10,12 @@ Tick what belongs on it, down to the single bullet point, detail and skill. The 
 
 <img src="resume.webp" width="860" alt="A resume: what stands on it is ticked at the left, and its page is at the right">
 
+## The same in other words
+
+A bullet point can have several wordings. Each resume shows the one that fits.
+
+<img src="wordings.webp" width="860" alt="Two wordings of one bullet point; the second stands on this resume">
+
 ## How it looks
 
 Five templates, eight colours, US Letter or A4, one page or two, and the order of the sections. Here in the dark theme.

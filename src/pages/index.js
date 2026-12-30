@@ -16,10 +16,12 @@ import { newContact, newEntry, newResume, newSkill, newSummary, openContact, ope
 import { mountResume } from './resume.js'
 import { forWhom, mountResumes } from './resumes.js'
 import { mountSkills } from './skills.js'
+import { openWordings } from './wordings.js'
 import { mountWork } from './work.js'
 
 const of = (ctx, rec, field) => ctx.store.value(rec, field) || ''
 const parentOf = (ctx, rec) => ctx.store.get(ctx.store.value(rec, 'entry'))
+const wordedIn = (ctx, rec) => parentOf(ctx, ctx.store.get(ctx.store.value(rec, 'point')))
 const inEntry = { line: (ctx, rec) => of(ctx, parentOf(ctx, rec), 'title'), path: (ctx, rec) => 'entry/' + ctx.store.value(rec, 'entry') }
 
 export const SCREEN = {
@@ -57,6 +59,7 @@ export const SCREEN = {
     step: { icon: 'calendar', fields: ['text'], line: (ctx, rec) => of(ctx, ctx.store.get(ctx.store.value(rec, 'application')), 'company'), path: (ctx, rec) => 'application/' + ctx.store.value(rec, 'application') + '/history' },
     entry: { icon: 'folder', fields: ['title', 'org', 'place', 'about', 'note'], mark: (ctx, rec) => ({ text: initials(of(ctx, rec, 'org') || of(ctx, rec, 'title')), colour: 0 }), line: (ctx, rec) => [KIND[ctx.store.value(rec, 'kind')].one, of(ctx, rec, 'org'), whenOf(ctx.store, rec)].filter(Boolean).join(' \u00b7 ') },
     point: { icon: 'text', fields: ['text'], ...inEntry },
+    wording: { icon: 'text', fields: ['text'], line: (ctx, rec) => of(ctx, wordedIn(ctx, rec), 'title'), path: (ctx, rec) => 'entry/' + wordedIn(ctx, rec).id, open: (ctx, rec) => openWordings(ctx, ctx.store.value(rec, 'point')) },
     detail: { icon: 'tag', fields: ['label', 'value'], ...inEntry },
     skill: { icon: 'bolt', fields: ['name', 'group'], line: (ctx, rec) => of(ctx, rec, 'group'), path: () => 'history/skills', open: (ctx, rec) => openSkill(ctx, rec.id) },
     contact: { icon: 'mail', fields: ['value'], line: (ctx, rec) => reachOf(ctx.store.value(rec, 'kind'), of(ctx, rec, 'value')).text, path: () => 'me', open: (ctx, rec) => openContact(ctx, rec.id) },

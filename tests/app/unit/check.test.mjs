@@ -6,7 +6,7 @@ import { createStore } from '../../../src/core/store.js'
 import { SCHEMA } from '../../../src/core/version.js'
 import { checkOf, fixAll, pastOf, setAside, spelled } from '../../../src/parts/check.js'
 import { matchOf } from '../../../src/parts/match.js'
-import { addResume } from '../../../src/parts/resume-actions.js'
+import { addResume, addWording } from '../../../src/parts/resume-actions.js'
 import { sameSkill } from '../../../src/parts/skill-names.js'
 import { useSkills } from '../../../src/parts/skill-use.js'
 import { SAMPLE } from '../sample.mjs'
@@ -48,6 +48,19 @@ t.eq(kinds(of([['A', '2020-01', '2022-01', ['Built 1 boat', 'Built 2 cars', 'Bui
   const all = of([['A', '2020-01', '2022-01', ['Developing the Coldfusion shop for 3 clients.', 'Managing 5 people.', 'Wrote it down']]])
   t.eq(kinds(all), ['tense', 'spelling', 'tense', 'stops'], 'several things about one bullet point')
   t.eq(fixAll(all.store, all.found()), 3, 'what is clear is put right at once')
+  // what a resume says in its own wording is looked at, and put right, there
+  {
+    const point = all.store.list('point')[0]
+    const resume = all.store.list('resume')[0]
+    const usual = point.text
+    const own = addWording(all.store, point.id, 'Wrote it with Javascript', resume.id)
+    const one = all.found().filter((each) => each.kind === 'spelling')
+    t.eq([one.length, one[0].from], [1, own], 'the wording on the resume is what is checked')
+    fixAll(all.store, one)
+    t.eq([all.store.get(own).text, all.store.get(point.id).text], ['Wrote it with JavaScript', usual], 'and the usual one stays as it was')
+    all.store.undo()
+    all.store.undo()
+  }
   t.eq([all.store.list('point').map((one) => one.text), kinds(all)], [['Developed the ColdFusion shop for 3 clients.', 'Managed 5 people.', 'Wrote it down.'], []], 'each with all that was found about it')
   all.store.undo()
   t.eq(kinds(all).length, 4, 'in one step of undo')

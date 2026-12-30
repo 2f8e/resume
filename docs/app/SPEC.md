@@ -10,6 +10,10 @@ One person's work history in one file, and the resumes made from it.
 
 The order of the entries is by date, the newest first, always. The order of the points, details and skills is that of the history; the order of the sections is the resume's (`order`).
 
+## Wordings
+
+The same thing is said in one way to somebody who looks for a lead, and in another to somebody who looks for an engineer. A `point` holds the usual wording. Others hang below it as `wording`s (`src/parts/wording.js`), and a resume names the ones it shows in place of the usual one (`wordings`). So a correction of the usual wording still reaches every resume that shows it, a wording that is deleted leaves the usual one behind, and an older version of the app shows the usual one. What the check finds on a resume is found, and put right, in the wording that stands there. An AI model can suggest one, for the posting when the resume goes with exactly one open application that has one.
+
 ## Skills and where they were used
 
 An entry names the skills used there (`skills`). All else is worked out from that (`src/parts/skill-use.js`): where a skill was used, for how long, with times that overlap counted once, and which skills belong to the jobs on a resume. On a resume there are two things, chosen apart, because they answer two questions:

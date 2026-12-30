@@ -12,7 +12,18 @@
 .rs-lines, .rs-facts, .rs-ticks, .rs-entries, .rs-chips, .rs-order { margin: 0; padding: 0; list-style: none; }
 .rs-line { display: flex; align-items: flex-start; gap: 4px; }
 .rs-line::before { content: ''; flex: none; width: 5px; height: 5px; margin: 16px 4px 0 2px; border-radius: 50%; background: var(--pf-muted); }
-.rs-line > .pf-field { flex: 1; min-width: 0; }
+.rs-line-words { flex: 1; min-width: 0; }
+.rs-line-words > .rs-link { display: block; margin: 0 0 6px 10px; }
+.rs-wordings { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.rs-wording { display: flex; align-items: flex-start; gap: 6px; }
+.rs-wording[data-on="true"] { box-shadow: inset 3px 0 0 var(--pf-accent); }
+.rs-wording { padding: 6px 0 6px 12px; }
+.rs-wordings + .rs-new { margin-top: 10px; }
+[data-test="wordings-sheet"] .pf-form-foot { flex-wrap: wrap; }
+[data-test="wording-ai"] { max-width: 100%; height: auto; white-space: normal; text-align: left; }
+[data-test="wording-ai"] > span { min-width: 0; overflow-wrap: anywhere; }
+.rs-wording-use { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }
+.rs-wording-words { flex: 1; min-width: 0; }
 .pf-app .rs-line .pf-input:not(:focus) { background: transparent; box-shadow: none; }
 .pf-app .rs-line .pf-input:hover:not(:focus, [readonly]) { box-shadow: inset 0 0 0 1px var(--pf-line-strong); }
 .rs-end { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-width: 0; }

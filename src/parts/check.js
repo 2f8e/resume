@@ -1,7 +1,7 @@
 // What could be better about a resume (docs/app/SPEC.md, "Check"). Pure, and without any model: rules that somebody who reads many
 // resumes would name at once. Each finding can be wrong, so each can be put aside for good.
 import { showWhen } from './resume-dates.js'
-import { entriesOf, isOn, pointsOf, skillsBelow, titleOfEntry } from './resume-read.js'
+import { entriesOf, isOn, pointsOf, skillsBelow, textOn, titleOfEntry, wordingOn } from './resume-read.js'
 import { namesSkill, sameSkill } from './skill-names.js'
 
 const lower = (text) => String(text || '').toLowerCase()
@@ -58,7 +58,8 @@ function saidBelow(store, resume, entry, line) {
 }
 
 /**
- * → [{ key, kind, say, entry, point, fix, off }]. `off`: the point can be taken off this resume.
+ * → [{ key, kind, say, entry, point, from, fix, off }]. `off`: the point can be taken off this resume.
+ * `from`: the record whose words they are, the bullet point or the wording this resume shows.
  * `key`: what it is put aside by. `point` or `entry`: where it is. `fix`: the text the point
  * would have, when there is no doubt about it. What was put aside is left out.
  */
@@ -72,7 +73,7 @@ export function checkOf(store, resume, { pages = 1, today = '9999-12-31' } = {})
   const value = (rec, field) => store.value(rec, field) || ''
   const entries = entriesOf(store).filter((rec) => isOn(store, resume, rec))
   const shown = entries.map((entry) => ({ entry, points: pointsOf(store, entry.id).filter((one) => isOn(store, resume, one)) }))
-  const every = shown.flatMap(({ entry, points }) => points.map((point) => ({ entry, point, text: value(point, 'text') })))
+  const every = shown.flatMap(({ entry, points }) => points.map((point) => ({ entry, point, text: textOn(store, resume, point), from: (wordingOn(store, resume, point) || point).id })))
 
   // ---- the whole ----
   if (!store.list('contact').some((rec) => isOn(store, resume, rec) && ['email', 'phone'].includes(store.value(rec, 'kind')))) add('contact', 'all', 'There is no email and no phone number on it.')
@@ -95,15 +96,15 @@ export function checkOf(store, resume, { pages = 1, today = '9999-12-31' } = {})
   // ---- each job ----
   for (const { entry, points } of shown) {
     points.forEach((point, i) => {
-      const twin = points.slice(0, i).find((other) => alike(value(other, 'text'), value(point, 'text')))
-      if (twin) add('twice', point.id, 'This says much the same as \u201c' + flat(value(twin, 'text')).slice(0, 60) + '\u201d.', { entry: entry.id, point: point.id })
+      const twin = points.slice(0, i).find((other) => alike(textOn(store, resume, other), textOn(store, resume, point)))
+      if (twin) add('twice', point.id, 'This says much the same as \u201c' + flat(textOn(store, resume, twin)).slice(0, 60) + '\u201d.', { entry: entry.id, point: point.id })
     })
   }
 
   // ---- each bullet point ----
-  for (const { entry, point, text } of every) {
+  for (const { entry, point, text, from } of every) {
     const said = flat(text)
-    const at = { entry: entry.id, point: point.id }
+    const at = { entry: entry.id, point: point.id, from }
     const start = first(said)
     const over = value(entry, 'end') && value(entry, 'end') !== 'now'
     const past = over ? pastOf(start) : null
@@ -128,7 +129,7 @@ export function checkOf(store, resume, { pages = 1, today = '9999-12-31' } = {})
   }
   for (const [word, all] of starts) if (all.length >= 5) add('same', word, all.length + ' bullet points begin with \u201c' + word.charAt(0).toUpperCase() + word.slice(1) + '\u201d. Say it in other words.', { entry: all[0].entry.id })
   const stops = every.filter(({ text }) => /[.]$/.test(flat(text)))
-  if (stops.length && stops.length < every.length) add('stops', 'all', stops.length + ' of ' + every.length + ' bullet points end with a full stop, the others do not.', { all: every.filter(({ text }) => stops.length * 2 > every.length ? !/[.!?]$/.test(flat(text)) : /[.]$/.test(flat(text))).map(({ point, text }) => ({ point: point.id, text: stops.length * 2 > every.length ? text.trimEnd() + '.' : text.trimEnd().replace(/\.$/, '') })) })
+  if (stops.length && stops.length < every.length) add('stops', 'all', stops.length + ' of ' + every.length + ' bullet points end with a full stop, the others do not.', { all: every.filter(({ text }) => stops.length * 2 > every.length ? !/[.!?]$/.test(flat(text)) : /[.]$/.test(flat(text))).map(({ from, text }) => ({ from, text: stops.length * 2 > every.length ? text.trimEnd() + '.' : text.trimEnd().replace(/\.$/, '') })) })
   return found
 }
 
@@ -139,11 +140,11 @@ export const setAside = (store, resumeId, key) => store.tx('Fine as it is', (t) 
 /** Do what findings with a `fix` say, or all that have one, in one step. → how many bullet points changed */
 export function fixAll(store, found) {
   const texts = new Map()
-  for (const one of found) for (const { point, text } of one.all || (one.fix ? [{ point: one.point, text: one.fix }] : [])) {
-    // two findings about the same point: the second goes on from the first
-    const now = texts.get(point) || store.value(store.get(point), 'text')
-    texts.set(point, one.kind === 'spelling' ? spelled(now) : one.kind === 'tense' ? now.replace(first(now), pastOf(first(now)) || first(now)) : one.kind === 'stops' ? (text.endsWith('.') ? now.trimEnd().replace(/\.?$/, '.') : now.trimEnd().replace(/\.$/, '')) : text)
+  for (const one of found) for (const { from, text } of one.all || (one.fix ? [{ from: one.from, text: one.fix }] : [])) {
+    // two findings about the same words: the second goes on from the first
+    const now = texts.get(from) || store.value(store.get(from), 'text')
+    texts.set(from, one.kind === 'spelling' ? spelled(now) : one.kind === 'tense' ? now.replace(first(now), pastOf(first(now)) || first(now)) : one.kind === 'stops' ? (text.endsWith('.') ? now.trimEnd().replace(/\.?$/, '.') : now.trimEnd().replace(/\.$/, '')) : text)
   }
-  if (texts.size) store.tx(texts.size > 1 ? 'Correct bullet points' : 'Correct bullet point', (t) => texts.forEach((text, point) => t.update(point, { text })))
+  if (texts.size) store.tx(texts.size > 1 ? 'Correct bullet points' : 'Correct bullet point', (t) => texts.forEach((text, id) => t.update(id, { text })))
   return texts.size
 }

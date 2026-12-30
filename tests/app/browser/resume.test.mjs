@@ -371,6 +371,37 @@ const stories = {
     await page.context().close()
   },
 
+  'a bullet point said in another way, on a small phone': async () => {
+    const page = await named({ width: 320, height: 700, touch: true })
+    const T = on(page)
+    await go(page, 'resume/r_back/content')
+    await T('pick-wording', 'p_harbor1').tap()
+    t.eq([await T('wording').count(), await T('wording-where').textContent(), await T('wording-pick').isVisible()], [1, 'On this resume. The usual one', false], 'it begins with the usual one')
+    await T('wording-new').fill('Took over the position service and rewrote it')
+    await T('wording-add').tap()
+    await settled(page)
+    t.eq([await T('wording').count(), await T('wording-where').allTextContents()], [2, ['The usual one', 'On this resume']], 'a new one stands on this resume')
+    t.ok(await page.evaluate(() => Array.from(document.querySelectorAll('.pf-sheet')).every((el) => el.scrollWidth <= el.clientWidth + 1)), 'the window fits')
+    await T('wordings-close').tap()
+    await settled(page)
+    const shown = () => page.evaluate(() => { const { store } = window.planfile; const at = store.value(store.get('r_back'), 'wordings'); return at.map((id) => store.get(id).text) })
+    t.eq(await shown(), ['Took over the position service and rewrote it'], 'the resume has it')
+    t.ok((await T('pick-point', 'p_harbor1').locator('..').innerText()).includes('Worded for this resume'), 'and says that it is one of its own')
+    await T('pick-wording', 'p_harbor1').tap()
+    await T('wording-pick', 'p_harbor1').tap()
+    await T('wordings-close').tap()
+    await settled(page)
+    t.eq(await shown(), [], 'the usual one can be chosen again')
+    await go(page, 'entry/e_harbor/write')
+    t.eq(await T('point-wordings').allTextContents(), ['1 other wording', '1 other wording', '0 other wordings', '0 other wordings'], 'the job says where there is more than one')
+    await T('point-wordings').first().tap()
+    t.eq([await T('wording').count(), await T('wording-pick').count()], [2, 0], 'and shows them')
+    await T('wording-delete').tap()
+    await settled(page)
+    t.eq(await T('wording').count(), 1, 'one can be deleted')
+    await page.context().close()
+  },
+
   'away and back again': async () => {
     const page = await named()
     const T = on(page)

@@ -28,6 +28,15 @@ export const entriesOf = (store, kind) => {
   return (kind ? [kind] : KINDS).flatMap((one) => all.filter((rec) => store.value(rec, 'kind') === one).sort(newestFirst))
 }
 export const pointsOf = (store, id) => store.children(id, 'point')
+/** The other wordings of a bullet point. */
+export const wordingsOf = (store, point) => store.children(point, 'wording')
+/** The one a resume shows in place of the usual one, or null. */
+export const wordingOn = (store, resume, point) => {
+  const chosen = store.value(resume, 'wordings') || []
+  return chosen.length ? wordingsOf(store, point.id).find((one) => chosen.includes(one.id)) || null : null
+}
+/** What a bullet point says on a resume. */
+export const textOn = (store, resume, point) => store.value(wordingOn(store, resume, point) || point, 'text') || ''
 /** The details of an entry that may stand on a resume. */
 export const detailsOf = (store, id) => store.children(id, 'detail').filter((rec) => store.value(rec, 'own') !== true)
 export const ownOf = (store, id) => store.children(id, 'detail').filter((rec) => store.value(rec, 'own') === true)
@@ -121,7 +130,7 @@ export function contentOf(store, resume) {
   }
   const entries = (kind) => ({ kind: 'entries', entries: named(inOrder(store, resume, kind).filter(on).map((rec) => ({
     title: value(rec, 'title'), org: value(rec, 'org'), place: store.value(resume, 'noPlaces') ? '' : value(rec, 'place'), when: whenOf(store, rec, by), web: webOf(value(rec, 'link')), about: value(rec, 'about'),
-    points: pointsOf(store, rec.id).filter(on).map((one) => value(one, 'text')),
+    points: pointsOf(store, rec.id).filter(on).map((one) => textOn(store, resume, one)),
     details: [...detailsOf(store, rec.id).filter(on).map((one) => ({ label: value(one, 'label'), value: value(one, 'value') })), ...used(rec)],
   }))) })
   const full = (one) => (one.kind === 'text' ? one.text.trim() !== '' : (one.entries || one.groups).length > 0)

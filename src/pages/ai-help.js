@@ -3,6 +3,8 @@
 import { askLetter, askMatch, askPoint, givenIn } from '../parts/ai-questions.js'
 import { sentences, strangers } from '../parts/ai.js'
 import { resumeFor } from '../parts/apply-read.js'
+import { addWording } from '../parts/resume-actions.js'
+import { textOn, wordingOn } from '../parts/resume-read.js'
 import { button, h } from '../shell/dom.js'
 import { openAsk } from './ai-ask.js'
 
@@ -14,27 +16,32 @@ const doubt = (text, given) => {
 const asksOf = (asks) => (sentences(asks).length ? h('section', { class: 'rs-asks', test: 'ai-asks' }, h('h3', null, 'It would help to know, if you do'), h('ul', null, sentences(asks).slice(0, 4).map((one) => h('li', null, one)))) : null)
 const CARE = 'A model can sound sure and be wrong. Read each word: you will be asked about it.'
 
-/** Better wordings of a bullet point. `take(text)` takes one over; without it the point itself is changed. */
-export function helpPoint(ctx, id, { posting = '', company = '' } = {}) {
+/** Better wordings of a bullet point. `resume`: the id of the one it is for; what is taken then stands there and nowhere else. */
+export function helpPoint(ctx, id, { resume = null, posting = '', company = '' } = {}) {
   const { store } = ctx
+  const forOne = resume && store.get(resume)
+  const text = forOne ? textOn(store, forOne, store.get(id)) : store.value(store.get(id), 'text')
+  const keep = (label, words, close, done, icon, test) => button(label, { class: 'pf-btn', test, icon, onclick: () => ctx.act('Change bullet point', () => {
+    if (!store.get(id)) return
+    done()
+    close()
+    ctx.sayUndo(words, 'point')
+  }) })
   let asked = null
   openAsk(ctx, {
     test: 'ai-point', title: 'A better wording',
-    intro: '\u201c' + store.value(store.get(id), 'text').replace(/\*\*|__/g, '') + '\u201d',
+    intro: '\u201c' + text.replace(/\*\*|__/g, '') + '\u201d',
     sends: 'this bullet point, the others of the job with its title and company, details that are not only for you, and the skills you used there' + (posting ? ', and the posting' + (company ? ' of ' + company : '') : ''),
     wish: 'What should it say or stress?',
-    question: (wish) => (asked = askPoint(store, store.get(id), { wish, posting })),
+    question: (wish) => (asked = askPoint(store, store.get(id), { wish, posting, text })),
     show(value, { close, again }) {
       const given = givenIn(asked)
       const offered = sentences(value.wordings)
       return [
         h('p', { class: 'pf-fs-text pf-fs-dim' }, CARE),
-        offered.length ? offered.slice(0, 3).map((text) => h('div', { class: 'pf-card rs-offer', test: 'ai-wording' }, h('p', null, text), doubt(text, given), button('Take this one', { class: 'pf-btn', test: 'ai-take', icon: 'check', onclick: () => ctx.act('Change bullet point', () => {
-          if (!store.get(id)) return
-          store.tx('Change bullet point', (t) => t.update(id, { text }))
-          close()
-          ctx.sayUndo('Changed', 'point')
-        }) }))) : h('p', { class: 'pf-fs-text' }, 'It has nothing better.'),
+        offered.length ? offered.slice(0, 3).map((said) => h('div', { class: 'pf-card rs-offer', test: 'ai-wording' }, h('p', null, said), doubt(said, given), h('div', { class: 'rs-finding-do' }, forOne
+          ? [keep('Use it on this resume', 'It stands on this resume. The usual wording is still there', close, () => addWording(store, id, said, resume), 'check', 'ai-keep'), keep('Change it everywhere', 'Changed', close, () => store.tx('Change bullet point', (t) => t.update((wordingOn(store, store.get(resume), store.get(id)) || { id }).id, { text: said })), null, 'ai-take')]
+          : [keep('Take this one', 'Changed', close, () => store.tx('Change bullet point', (t) => t.update(id, { text: said })), 'check', 'ai-take'), keep('Keep it beside the usual one', 'Kept. Choose it on a resume', close, () => addWording(store, id, said), 'plus', 'ai-keep')]))) : h('p', { class: 'pf-fs-text' }, 'It has nothing better.'),
         asksOf(value.asks),
         h('div', { class: 'pf-form-foot' }, button('Ask again, with an answer', { class: 'pf-btn', test: 'ai-again', icon: 'repeat', onclick: () => again() })),
       ]

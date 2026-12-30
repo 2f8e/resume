@@ -20,6 +20,7 @@ export const APP = Object.freeze({
   {"id":"s_short","type":"summary","name":"Short","text":"Ten years of building web shops."}
   {"id":"e_shop","type":"entry","kind":"job","title":"Engineer","org":"Example Shop","start":"2021-03","end":"now"}
   {"id":"p_fast","type":"point","entry":"e_shop","text":"Made the search **four times faster**"}
+  {"id":"v_fast","type":"wording","point":"p_fast","text":"Cut search time to a quarter"}
   {"id":"d_team","type":"detail","entry":"e_shop","label":"Team","value":"6 people"}
   {"id":"d_pay","type":"detail","entry":"e_shop","label":"Salary","value":"60,000","own":true}
   {"id":"b_go","type":"skill","name":"Go","group":"Languages","level":"daily"}
@@ -31,6 +32,7 @@ export const APP = Object.freeze({
   start and end are "2021", "2021-03" or "2021-03-14"; end can be "now".
   An entry names the skills used there: "skills":["b_go"].
   A resume shows only what its lists name: entries, points, details, skills, contacts, and one summary.
+  A wording is another way to say a point. A resume that names it in "wordings" shows it instead.
   A detail with "own":true, a note and an application are never on a resume.
   state: saved, applied, interview, offer, accepted, rejected, withdrawn. A step with "open" is still to come.
   "letter" is the cover letter, "posting" the job posting, "sent" a copy of what went out: do not change that one.
